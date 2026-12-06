@@ -16,8 +16,19 @@ everywhere (crate, tables, feature folder, flag, i18n namespace), because
 
 - A billing customer is a CRM company with a billing profile attached. There is
   no second customer list.
-- Recurring services bill monthly, quarterly or annually. Each lands on the
-  customer's first-of-month invoice when it falls due. No automatic pro-rata.
+- Recurring services bill monthly, quarterly or annually, in arrears: the
+  invoice dated 1 March covers February. Each lands on the customer's
+  first-of-month invoice when its period ends. No automatic pro-rata.
+- Invoices are due on the 20th of the month they are issued in. The day is a
+  team setting with a per-customer override.
+- One combined invoice per customer per month, with one-off invoices possible.
+  A customer with several sites still gets one invoice by default and can be
+  switched to one invoice per site.
+- Only team admins approve, send and void. Members with billing access prepare
+  drafts.
+- On touch devices the section is view, approve and send only. Editing is
+  desktop.
+- A stock shortfall warns at approval and never blocks it.
 - Products cover services and physical items, with full stock control: stock on
   hand, locations, suppliers, purchase orders and serial numbers.
 - Built for one deployment but scoped per team: one sending domain, one Xero
@@ -62,26 +73,36 @@ Credit notes are a later phase.
 ## Drafting a month ahead
 
 Each active customer with recurring services always has one open draft: the
-draft dated the 1st of a month exists from the 1st of the month before. On 1 February the February invoice is
-approved and sent, and the 1 March draft already exists to collect February's
-project work and hardware.
+draft dated the 1st of a month exists from the 1st of the month before. Because
+billing is in arrears, that draft is open for exactly the month it covers. The
+1 March draft opens on 1 February, collects February's project work and
+hardware as they happen, and bills February's services. On 1 March it is
+approved and sent, and the 1 April draft opens.
 
 - A daily job, per team and per customer, makes sure that draft exists and holds
   one line for every recurring service due on its date. It runs every day, not
   only on the 1st, so a missed day heals itself.
 - A service is due on an invoice date when that date is a whole number of its
-  intervals (1, 3 or 12 months) after its first billing date. Nothing is stored
-  as "next run", so nothing can drift or be advanced twice.
+  intervals (1, 3 or 12 months) after its start month. The line covers the
+  interval that has just ended and shows that period. Nothing is stored as
+  "next run", so nothing can drift or be advanced twice.
 - A unique key on (recurring service, period start) makes line creation safe to
   repeat. Two runs, or a run racing a person, produce one line.
 - Adding, changing or ending a recurring service updates the open draft in the
   same transaction. The daily job is the safety net.
 - A recurring line a person has edited stops following its service and is
   marked so in the editor, with "reset to service price".
-- A service that starts mid-month first bills on the next 1st. Part-months are a
+- A service that starts mid-month is counted from the 1st of the next month, so
+  its first line covers its first full period. The part-month before that is a
   manual line.
+- A service that ends has its final period billed on the following 1st, then
+  drops off.
 - Customers with no recurring services get no automatic draft. A person creates
   a one-off invoice with any date.
+- A customer set to invoice per site gets one open draft per site instead. Each
+  recurring service and each added line belongs to a site, and each site can
+  have its own billing emails and address. For other customers a site is only a
+  label on the line, grouped on the PDF.
 - "Add to invoice" from anywhere (customer page, later a task) targets the
   customer's open draft, or offers to create one.
 
@@ -111,14 +132,15 @@ free-form table (CS-71).
 
 | Table | Holds |
 | --- | --- |
-| `team_invoicing_settings` | Enabled, currency, time zone, default tax rate, number prefix and next number, payment terms, approve/send role, sender name and reply-to, template fields (logo, intro, footer, payment details), Xero holder user and tenant, default Xero account codes. |
+| `team_invoicing_settings` | Enabled, currency, time zone, default tax rate, number prefix and next number, due day of month (20), sender name and reply-to, template fields (logo, intro, footer, payment details), Xero holder user and tenant, default Xero account codes. |
 | `invoicing_tax_rates` | Name, rate, Xero tax type. |
-| `invoicing_customers` | One per CRM company: billing emails (to, cc), billing address, tax number, terms override, status, Xero contact id. |
+| `invoicing_customers` | One per CRM company: billing emails (to, cc), billing address, tax number, due-day override, invoice-per-site switch, status, Xero contact id. |
+| `invoicing_customer_sites` | Customer, site name, address, optional billing emails. |
 | `invoicing_products` | Kind (service, physical, labour), SKU, name, unit, default price, cost, tax rate, default interval, stock-tracked, serialised, Xero account/item code, archived. |
 | `invoicing_customer_prices` | Customer, product, price. |
-| `invoicing_recurring_services` | Customer, product, description, quantity, price override, interval months, first billing date, end date, status. |
-| `invoicing_invoices` | Customer, status, number, issue and due dates, currency, frozen totals, amount paid, frozen customer details, approver and times, PDF reference, Xero invoice id, row version. |
-| `invoicing_invoice_lines` | Position, kind (recurring, product, labour, text), recurring service and period, product, description, quantity, unit price, tax, hand-edited flag, nullable task reference. |
+| `invoicing_recurring_services` | Customer, optional site, product, description, quantity, price override, interval months, first billing date, end date, status. |
+| `invoicing_invoices` | Customer, optional site (per-site customers), status, number, issue and due dates, currency, frozen totals, amount paid, frozen customer details, approver and times, PDF reference, Xero invoice id, row version. |
+| `invoicing_invoice_lines` | Position, optional site, kind (recurring, product, labour, text), recurring service and period, product, description, quantity, unit price, tax, hand-edited flag, nullable task reference. |
 | `invoicing_email_sends` | Invoice, recipients, Resend email id, status, who sent it. |
 | `invoicing_outbox` | Pending Xero pushes and voids with attempts and last error. |
 | `invoicing_events` | Audit trail: who drafted, edited, approved, sent, voided. |
@@ -149,8 +171,8 @@ does CRM.
   following the newest feature precedent (projects). HTTP only where GraphQL
   does not fit: PDF download and the inbound webhook.
 - **Access.** A per-member `invoicing_access` switch beside `crm_access`,
-  team admins always in. Approve, send, void and settings need the role in
-  `team_invoicing_settings` (default admin). Every entry point mints a team
+  team admins always in. Approve, send, void and settings need the team
+  admin role. Every entry point mints a team
   receipt the way CRM does.
 - **Flag.** `enable-invoicing`, checked on the backend (fail closed) and where
   the web feature mounts.
@@ -225,7 +247,8 @@ Xero OAuth connection owned by the deployment, which also unlocks webhooks.
 - Approving an invoice takes stock for its physical lines and marks chosen
   serials sold. Voiding or reopening returns them. Drafts reserve nothing but
   the editor shows available stock and warns on shortfall. Approval with a
-  shortfall is allowed with a warning (the team setting can make it a block).
+  shortfall goes ahead after the warning and leaves the level negative until
+  stock is received.
 - Cost on the product updates from received purchase order lines, giving margin
   per line in the editor.
 
@@ -246,7 +269,7 @@ in the feature-layer lint rules, strings in a new `invoicing` i18n namespace.
 - **Tabs.** Customers, Invoices, Products, Stock (levels, purchase orders,
   suppliers), Settings.
 - **Customer page.** Sub-tabs: Overview (billing details, balance, open draft),
-  Recurring services, Invoices, Prices. A CRM company record gets a Billing tab
+  Sites, Recurring services, Invoices, Prices. A CRM company record gets a Billing tab
   that opens the same page, and "Set up billing" when it has none.
 - **Invoice editor.** A purpose-built line table (product picker, quantity,
   price, tax, line total, drag to reorder), totals panel, activity trail,
@@ -255,7 +278,10 @@ in the feature-layer lint rules, strings in a new `invoicing` i18n namespace.
 - **Review queue.** Invoices tab filtered to drafts due on the next issue date,
   with what changed since last month per customer.
 
-Mobile behaviour is an open question below.
+On touch devices the section shows customers, invoices, products and stock
+read-only, plus the review queue with preview, approve and send. Creating and
+editing are desktop only, and the touch views say so instead of hiding the
+data.
 
 ## Later phases the model allows for
 
@@ -288,12 +314,8 @@ invoiced from step 2 without stock counts.
 
 ## Open questions
 
-1. Are recurring services billed in advance (the 1 March invoice covers March)
-   or in arrears? The plan assumes in advance.
-2. Payment terms: a number of days, or "20th of the following month"?
-3. One combined invoice per customer per month, or can project work go on its
-   own invoice? The plan assumes combined, with one-off invoices available.
-4. Mobile: full editing, or view, approve and send only?
-5. Who may approve and send: admins only, or any member with billing access?
-6. Customers with several sites or cost centres: one invoice, or one per site?
-7. Should a stock shortfall block approval?
+1. Annual and quarterly services bill in arrears like monthly ones under the
+   current rule. Should some (licences, renewals) be billable in advance per
+   service?
+2. For a per-site customer, does each site's invoice go to its own Xero
+   contact or to the one customer contact with the site as a reference?
