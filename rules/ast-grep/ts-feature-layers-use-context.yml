@@ -133,6 +133,11 @@ files:
   - apps/web/src/features/crm/components/**
   - apps/web/src/features/crm/views/**
   - apps/web/src/features/crm/context/**
+  - apps/web/src/features/invoicing/queries/**
+  - apps/web/src/features/invoicing/primitives/**
+  - apps/web/src/features/invoicing/components/**
+  - apps/web/src/features/invoicing/views/**
+  - apps/web/src/features/invoicing/context/**
   - apps/web/src/features/slack-import/queries/**
   - apps/web/src/features/slack-import/primitives/**
   - apps/web/src/features/slack-import/components/**

@@ -38,6 +38,7 @@ import entityIcons from './en/entity-icons';
 import githubConnect from './en/github-connect';
 import imap from './en/imap';
 import importJobs from './en/import-jobs';
+import invoicing from './en/invoicing';
 import localRuntime from './en/local-runtime';
 import markdownEditor from './en/markdown-editor';
 import messageActions from './en/message-actions';
@@ -124,6 +125,7 @@ export default {
   entityIcons,
   importJobs,
   imap,
+  invoicing,
   suggestions,
   localRuntime,
   markdownEditor,

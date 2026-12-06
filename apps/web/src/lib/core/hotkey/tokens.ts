@@ -145,6 +145,7 @@ export const TOKENS = {
       reviews: 'sidebar.goTo.reviews',
       external: 'sidebar.goTo.external',
       companies: 'sidebar.goTo.companies',
+      billing: 'sidebar.goTo.billing',
       folders: 'sidebar.goTo.folders',
     },
   },

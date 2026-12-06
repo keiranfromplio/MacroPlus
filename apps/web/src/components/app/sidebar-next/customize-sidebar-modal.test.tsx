@@ -50,6 +50,7 @@ function Modal() {
         showReviews: true,
         showActivity: true,
         showPasswords: false,
+        showBilling: false,
         showExternal: true,
         get prefs() {
           return prefs();

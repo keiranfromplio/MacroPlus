@@ -40,6 +40,10 @@ const PasswordsRouteView = lazyNamed(
   () => import('@app/features/passwords/route-views'),
   'PasswordsRouteView'
 );
+const BillingRouteView = lazyNamed(
+  () => import('@app/features/invoicing/route-views'),
+  'BillingRouteView'
+);
 const ActivityRouteView = lazyNamed(
   () => import('@app/features/activity/route-views'),
   'ActivityRouteView'
@@ -326,6 +330,7 @@ registerComponent(
   () => <PasswordsRouteView />,
   () => composableLayout()
 );
+registerComponent('billing', () => <BillingRouteView />);
 registerComponent(
   'notifications',
   () => <NotificationsRouteView />,

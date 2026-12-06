@@ -1,4 +1,5 @@
 import { useCustomersEntry } from '@app/features/crm/customers-entry';
+import { useInvoicingFlag } from '@app/features/invoicing/use-invoicing-flag';
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import { t } from '@app/lib/i18n';
 import { getIconConfig } from '@core/component/EntityIcon';
@@ -24,6 +25,7 @@ import BuildingsIcon from '@icon/system/regular/buildings.svg';
 import CalendarBlankIcon from '@icon/system/regular/calendar-blank.svg';
 import CalendarCheckIcon from '@icon/system/regular/calendar-check.svg';
 import ChatsCircleIcon from '@icon/system/regular/chats-circle.svg';
+import BillingIcon from '@icon/system/regular/currency-dollar.svg';
 import FolderSimpleIcon from '@icon/system/regular/folder-simple.svg';
 import GitPullRequestIcon from '@icon/system/regular/git-pull-request.svg';
 import LockIcon from '@icon/system/regular/lock.svg';
@@ -103,6 +105,15 @@ export const MOBILE_DOCK_VIEWS: readonly MobileDockView[] = [
     iconActive: LockFillIcon,
   },
   {
+    id: 'billing',
+    get label() {
+      return t('invoicing.title');
+    },
+    // No filled variant exists, so the regular glyph serves both states.
+    icon: BillingIcon,
+    iconActive: BillingIcon,
+  },
+  {
     id: 'tasks',
     get label() {
       return t('nav.tasks');
@@ -159,12 +170,14 @@ export function useMobileDockViews() {
     passwords().enabled && team.isSuccess && Boolean(team.data?.team);
   const external = useFeatureFlag(enableWhatsappLinked);
   const customers = useCustomersEntry();
+  const billing = useInvoicingFlag();
   return createMemo(() =>
     MOBILE_DOCK_VIEWS.filter(
       (view) => view.id !== 'reviews' || reviews().enabled
     )
       .filter((view) => view.id !== 'companies' || customers())
       .filter((view) => view.id !== 'passwords' || passwordsAvailable())
+      .filter((view) => view.id !== 'billing' || billing())
       .filter((view) => view.id !== 'external' || external().enabled)
   );
 }

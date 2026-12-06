@@ -22,6 +22,7 @@ import BuildingsIcon from '@icon/system/regular/buildings.svg';
 import CalendarBlankIcon from '@icon/system/regular/calendar-blank.svg';
 import CalendarCheckIcon from '@icon/system/regular/calendar-check.svg';
 import ChatsCircleIcon from '@icon/system/regular/chats-circle.svg';
+import BillingIcon from '@icon/system/regular/currency-dollar.svg';
 import EnvelopeIcon from '@icon/system/regular/envelope.svg';
 import FolderSimpleIcon from '@icon/system/regular/folder-simple.svg';
 import GitPullRequestIcon from '@icon/system/regular/git-pull-request.svg';
@@ -185,6 +186,16 @@ export const SIDEBAR_NEXT_NAV_ITEMS = [
     hotkeyToken: TOKENS.sidebar.goTo.companies,
   },
   {
+    // The regular glyph stands in for the filled one: no fill variant exists.
+    id: 'billing',
+    get label() {
+      return t('invoicing.title');
+    },
+    href: '/billing',
+    icon: BillingIcon,
+    iconActive: BillingIcon,
+  },
+  {
     id: 'calls',
     get label() {
       return t('nav.calls');
@@ -247,6 +258,7 @@ export type NavItemGates = {
   showActivity: boolean;
   showExternal: boolean;
   showPasswords: boolean;
+  showBilling: boolean;
   /** User preferences for which items are shown and in what order. */
   prefs: SidebarPrefs;
 };
@@ -263,6 +275,7 @@ export const isNavItemAvailable = (
   if (item.id === 'reviews') return gates.showReviews;
   if (item.id === 'activity') return gates.showActivity;
   if (item.id === 'passwords') return gates.showPasswords;
+  if (item.id === 'billing') return gates.showBilling;
   if (item.id === 'external') return gates.showExternal;
   return true;
 };
