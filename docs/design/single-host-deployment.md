@@ -54,7 +54,7 @@ in.
 
 | Piece | Local stack uses | Deployment uses |
 | --- | --- | --- |
-| Front door | Caddy with a development certificate | Caddy on the host, TLS from Cloudflare (origin certificate or tunnel) |
+| Front door | Caddy with a development certificate | Caddy on the host behind a Cloudflare Tunnel; Cloudflare terminates TLS |
 | Rust services | Debug build, one image with about a dozen binaries | The same bundle built in release mode |
 | Postgres, Redis, Kafka, OpenSearch | Containers from `docker/docker-compose-databases.yml` | The same containers on an encrypted data volume |
 | FusionAuth | Official image, configured by a generated kickstart | The same, with a deployment kickstart |
@@ -143,7 +143,8 @@ Sydney for that piece only if it holds no personal data; the database, email
 storage and file storage must stay in New Zealand.
 
 - **Network.** One VPC with a public subnet. The instance has a public address
-  or sits behind a Cloudflare Tunnel, so no NAT gateway is needed.
+  for outbound traffic only (Cloudflare, mail providers, AWS APIs), which
+  avoids the cost of a NAT gateway. Nothing connects in.
 - **Compute.** One server. A Graviton instance with at least 16 GB of memory (32 GB is
   safer: Postgres, OpenSearch, Kafka, FusionAuth and about twelve services).
   **Unverified:** which instance families the region offers.
@@ -157,14 +158,16 @@ storage and file storage must stay in New Zealand.
 - **KMS.** Keys for stored mailbox tokens and credentials.
 - **IAM.** One instance role limited to those resources. No access keys on the
   host.
-- **Security group.** Inbound 443 from Cloudflare only (none if using a
-  tunnel). SSH closed; use Session Manager.
+- **Security group.** No inbound rules. Administration is through Session
+  Manager, not SSH.
 
 ## Cloudflare setup
 
-- DNS for the app origin, proxied, with an origin certificate on Caddy; or a
-  Cloudflare Tunnel from the host, which removes the public inbound port. The
-  local tooling already has tunnel support to start from.
+- A Cloudflare Tunnel from the host to the app's hostname. The tunnel
+  connector runs on the host beside Caddy and connects out; Cloudflare
+  terminates TLS. The local tooling already has tunnel support to start from.
+  **Unverified:** that large uploads go straight to S3 and not through the
+  tunnel, where Cloudflare limits request size.
 - The sync service deployed as a Worker with Durable Objects on its own
   hostname. Document collaboration depends on it. **Unverified:** where its
   Durable Object data is stored; if data location must be New Zealand for
@@ -242,8 +245,5 @@ region (which still needed AWS for queues and storage).
 - One server.
 - Resend for system email as well as Billing emails.
 - Scheduled jobs run from timers on the host.
-
-## Open decisions
-
-1. **Public address or tunnel.** A Cloudflare Tunnel avoids any inbound port
-   but puts Cloudflare in the path for provider webhooks too.
+- The host is reached only through a Cloudflare Tunnel, with no inbound port
+  open.
