@@ -19,6 +19,8 @@ everywhere (crate, tables, feature folder, flag, i18n namespace), because
 - Recurring services bill monthly, quarterly or annually, in arrears: the
   invoice dated 1 March covers February. Each lands on the customer's
   first-of-month invoice when its period ends. No automatic pro-rata.
+- A recurring service can be marked bill in advance (licences, renewals). It
+  then lands on the invoice dated the first day of the period it covers.
 - Invoices are due on the 20th of the month they are issued in. The day is a
   team setting with a per-customer override.
 - One combined invoice per customer per month, with one-off invoices possible.
@@ -84,8 +86,10 @@ approved and sent, and the 1 April draft opens.
   only on the 1st, so a missed day heals itself.
 - A service is due on an invoice date when that date is a whole number of its
   intervals (1, 3 or 12 months) after its start month. The line covers the
-  interval that has just ended and shows that period. Nothing is stored as
-  "next run", so nothing can drift or be advanced twice.
+  interval that has just ended and shows that period. A service marked bill
+  in advance uses the same dates but its line covers the interval about to
+  start, so its first line is on the invoice dated its start month. Nothing is
+  stored as "next run", so nothing can drift or be advanced twice.
 - A unique key on (recurring service, period start) makes line creation safe to
   repeat. Two runs, or a run racing a person, produce one line.
 - Adding, changing or ending a recurring service updates the open draft in the
@@ -136,9 +140,9 @@ free-form table (CS-71).
 | `invoicing_tax_rates` | Name, rate, Xero tax type. |
 | `invoicing_customers` | One per CRM company: billing emails (to, cc), billing address, tax number, due-day override, invoice-per-site switch, status, Xero contact id. |
 | `invoicing_customer_sites` | Customer, site name, address, optional billing emails. |
-| `invoicing_products` | Kind (service, physical, labour), SKU, name, unit, default price, cost, tax rate, default interval, stock-tracked, serialised, Xero account/item code, archived. |
+| `invoicing_products` | Kind (service, physical, labour), SKU, name, unit, default price, cost, tax rate, default interval, default bill-in-advance, stock-tracked, serialised, Xero account/item code, archived. |
 | `invoicing_customer_prices` | Customer, product, price. |
-| `invoicing_recurring_services` | Customer, optional site, product, description, quantity, price override, interval months, first billing date, end date, status. |
+| `invoicing_recurring_services` | Customer, optional site, product, description, quantity, price override, bill-in-advance flag, interval months, first billing date, end date, status. |
 | `invoicing_invoices` | Customer, optional site (per-site customers), status, number, issue and due dates, currency, frozen totals, amount paid, frozen customer details, approver and times, PDF reference, Xero invoice id, row version. |
 | `invoicing_invoice_lines` | Position, optional site, kind (recurring, product, labour, text), recurring service and period, product, description, quantity, unit price, tax, hand-edited flag, nullable task reference. |
 | `invoicing_email_sends` | Invoice, recipients, Resend email id, status, who sent it. |
@@ -225,6 +229,8 @@ payments.
 - **Push on approval.** Upsert the contact, then create the invoice as an
   authorised sales invoice with Macro's number and "sent to contact" set, so
   Xero treats it as already sent. Macro never calls Xero's email endpoint.
+- **Sites.** A per-site customer is still one Xero contact. Each site's
+  invoice goes to that contact with the site name as the invoice reference.
 - **Void** pushes a void.
 - **Payments.** Poll invoices modified since the last check, every 15 minutes,
   and record amount paid and paid date. Xero webhooks need a Xero app the
@@ -311,11 +317,3 @@ the flag.
 
 Stock is step 5 so invoicing reaches real use first; physical products can be
 invoiced from step 2 without stock counts.
-
-## Open questions
-
-1. Annual and quarterly services bill in arrears like monthly ones under the
-   current rule. Should some (licences, renewals) be billable in advance per
-   service?
-2. For a per-site customer, does each site's invoice go to its own Xero
-   contact or to the one customer contact with the site as a reference?
