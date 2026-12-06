@@ -930,6 +930,27 @@ async fn a_renamed_person_is_kept(pool: PgPool) {
     migrator = "MACRO_DB_MIGRATIONS",
     fixtures("fixtures/mailbox_removal.sql")
 )]
+async fn a_billed_company_is_kept_with_its_people(pool: PgPool) {
+    let repo = CompaniesRepositoryImpl::new(pool.clone());
+    sqlx::query!(
+        "INSERT INTO invoicing_customers (id, team_id, company_id) VALUES ($1, $2, $3)",
+        Uuid::now_v7(),
+        TEAM,
+        company(2),
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    let found = repo.qualify(TEAM, SAM_MAILBOX, true).await.unwrap();
+    assert_eq!(found.companies, [company(1)]);
+    assert!(!found.contacts.contains(&person(2, 1)));
+    assert!(!found.contacts.contains(&person(2, 2)));
+}
+
+#[sqlx::test(
+    migrator = "MACRO_DB_MIGRATIONS",
+    fixtures("fixtures/mailbox_removal.sql")
+)]
 async fn a_company_whose_email_sync_was_turned_off_is_kept_with_its_people(pool: PgPool) {
     let repo = CompaniesRepositoryImpl::new(pool.clone());
     sqlx::query!(

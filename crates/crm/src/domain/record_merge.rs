@@ -332,6 +332,12 @@ pub enum MergeBlock {
         /// The people who would change company.
         people: Vec<OtherCompanyPerson>,
     },
+    /// More than one of the merged companies has a billing profile, and a
+    /// company keeps at most one, so the merge can't go ahead.
+    BillingProfiles {
+        /// The merged companies holding a billing profile.
+        company_ids: Vec<Uuid>,
+    },
 }
 
 /// A person in a group of people who share an address across the merged

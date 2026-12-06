@@ -9,8 +9,8 @@
 -- A person qualifies when the mailbox is their only source and nobody made,
 -- edited, noted, favorited, set a reminder on, shared by rule or referenced
 -- them. A company qualifies when it has people, every one qualifies, and
--- nobody made, renamed, edited, noted, favorited, listed or referenced it, or
--- turned its email sync off (the team's opt-out, which teardown keeps too). A
+-- nobody made, renamed, edited, noted, favorited, listed, billed or
+-- referenced it, or turned its email sync off (the team's opt-out, which teardown keeps too). A
 -- company kept because someone worked on it keeps its people. An archived
 -- company's sync is off too, so it is the same opt-out: it qualifies only
 -- with $3. Archived people qualify.
@@ -104,6 +104,8 @@ untouched AS MATERIALIZED (
                         AND ep."values" IS NOT NULL)
       AND NOT EXISTS (SELECT 1 FROM comms_messages m WHERE m.crm_company_message_parent_id = c.id)
       AND NOT EXISTS (SELECT 1 FROM crm_company_aliases a WHERE a.company_id = c.id)
+      -- A billing profile (its unique company_id index) keeps the company.
+      AND NOT EXISTS (SELECT 1 FROM invoicing_customers ic WHERE ic.company_id = c.id)
       AND NOT EXISTS (SELECT 1 FROM favorite f
                       WHERE f.entity_type = 'crm_company' AND f.entity_id = c.id::text)
       AND NOT EXISTS (SELECT 1 FROM reminder r

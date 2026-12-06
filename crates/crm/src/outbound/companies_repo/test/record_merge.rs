@@ -858,6 +858,85 @@ async fn people_sharing_an_address_across_companies_block_the_merge(pool: PgPool
     assert_eq!(left, 1, "nothing is written");
 }
 
+async fn bill(world: &World, company: Uuid) -> Uuid {
+    let id = Uuid::now_v7();
+    sqlx::query("INSERT INTO invoicing_customers (id, team_id, company_id) VALUES ($1, $2, $3)")
+        .bind(id)
+        .bind(world.team)
+        .bind(company)
+        .execute(&world.pool)
+        .await
+        .unwrap();
+    id
+}
+
+#[sqlx::test(migrator = "MACRO_DB_MIGRATIONS")]
+async fn a_merged_companys_billing_profile_goes_to_the_one_that_stays(pool: PgPool) {
+    let world = World::new(pool).await;
+    let stays = world.company("Stays", true, &["stays.example.com"]).await;
+    let merged = world.company("Merged", true, &["merged.example.com"]).await;
+    let profile = bill(&world, merged).await;
+
+    let outcome = world
+        .merge(&targets(stays, &[merged]), SharingRulesChoice::Keep)
+        .await
+        .unwrap();
+    let billed: Uuid = world
+        .scalar(
+            "SELECT company_id FROM invoicing_customers WHERE id = $1",
+            profile,
+        )
+        .await;
+    assert_eq!(billed, stays);
+    let logged: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM crm_merge_changes
+         WHERE merge_id = $1 AND table_name = 'invoicing_customers'
+           AND previous = jsonb_build_object('company_id', $2::uuid)",
+    )
+    .bind(outcome.merge_id)
+    .bind(merged)
+    .fetch_one(&world.pool)
+    .await
+    .unwrap();
+    assert_eq!(logged, 1);
+}
+
+#[sqlx::test(migrator = "MACRO_DB_MIGRATIONS")]
+async fn two_billed_companies_cannot_be_merged(pool: PgPool) {
+    let world = World::new(pool).await;
+    let stays = world.company("Stays", true, &["stays.example.com"]).await;
+    let merged = world.company("Merged", true, &["merged.example.com"]).await;
+    bill(&world, stays).await;
+    bill(&world, merged).await;
+
+    let merge = targets(stays, &[merged]);
+    let preview = world
+        .merges
+        .preview(&world.scope(), &merge, &[])
+        .await
+        .unwrap();
+    let mut billed = vec![stays, merged];
+    billed.sort_unstable();
+    assert_eq!(
+        preview.blocked,
+        Some(MergeBlock::BillingProfiles {
+            company_ids: billed
+        })
+    );
+    let refused = world
+        .merges
+        .commit(&world.scope(), &reviewed_command(&world, &merge).await)
+        .await;
+    assert!(matches!(
+        refused,
+        Err(MergeError::Conflict(MergeBlock::BillingProfiles { .. }))
+    ));
+    let left: i64 = world
+        .scalar("SELECT count(*) FROM crm_companies WHERE id = $1", merged)
+        .await;
+    assert_eq!(left, 1, "nothing is written");
+}
+
 #[sqlx::test(migrator = "MACRO_DB_MIGRATIONS")]
 async fn archived_foreign_and_merged_companies_are_refused(pool: PgPool) {
     let world = World::new(pool.clone()).await;

@@ -153,6 +153,8 @@ struct CompanyFacts {
     state: CompanyMergeState,
     owned: OwnedFacts,
     sharing: Vec<MemberRules>,
+    /// The merged companies holding an invoicing billing profile, sorted.
+    billing_profiles: Vec<Uuid>,
 }
 
 /// Everything a contact merge's review is built from.
@@ -403,11 +405,50 @@ async fn company_facts(
     let sharing =
         CompaniesRepositoryImpl::rules_naming_companies(conn, team, targets.sources(), lock)
             .await?;
+    let billing_profiles = billing_profiles(conn, team, targets, lock).await?;
     Ok(CompanyFacts {
         state,
         owned,
         sharing,
+        billing_profiles,
     })
+}
+
+/// The merged companies with an invoicing billing profile. A company keeps
+/// at most one, so a merge of two is blocked; the commit locks them, so one
+/// made meanwhile can't slip past, and one deleted meanwhile is not moved.
+async fn billing_profiles(
+    conn: &mut PgConnection,
+    team: Uuid,
+    targets: &MergeTargets,
+    lock: bool,
+) -> Result<Vec<Uuid>, MergeError> {
+    let companies = targets.all_sorted();
+    // Two statements rather than a conditional lock: each is a probe of the
+    // unique company_id index per merged company.
+    if lock {
+        sqlx::query_scalar!(
+            "SELECT company_id FROM invoicing_customers
+             WHERE company_id = ANY($1) AND team_id = $2
+             ORDER BY company_id
+             FOR UPDATE",
+            &companies,
+            team,
+        )
+        .fetch_all(&mut *conn)
+        .await
+    } else {
+        sqlx::query_scalar!(
+            "SELECT company_id FROM invoicing_customers
+             WHERE company_id = ANY($1) AND team_id = $2
+             ORDER BY company_id",
+            &companies,
+            team,
+        )
+        .fetch_all(&mut *conn)
+        .await
+    }
+    .map_err(db)
 }
 
 async fn contact_facts(
@@ -587,7 +628,8 @@ fn company_review(
             MergeRecordType::Company,
             &state.source_domains(),
         ),
-        blocked: plan::same_address_block(&state.people),
+        blocked: plan::billing_profiles_block(&facts.billing_profiles)
+            .or_else(|| plan::same_address_block(&state.people)),
         people_merges: people.map(PeopleReviews::preview),
         pipeline_moves: pipelines.moves,
         reference_holders: facts.owned.references.clone(),
@@ -1441,6 +1483,34 @@ where
                 json!({ "id": refiled.id }),
                 json!({ "event_item_id": refiled.previous }),
             ));
+        }
+
+        // A merged company's invoicing billing profile goes to the company
+        // that stays. The review blocked a merge of two, and the commit holds
+        // their locks, so the survivor's unique company_id stays free.
+        if record_type == MergeRecordType::Company {
+            let profiles = sqlx::query!(
+                "UPDATE invoicing_customers ic
+                 SET company_id = $1, updated_at = now()
+                 FROM invoicing_customers previous
+                 WHERE previous.id = ic.id
+                   AND ic.company_id = ANY($2) AND ic.team_id = $3
+                 RETURNING ic.id, previous.company_id",
+                survivor,
+                targets.sources(),
+                scope.team_id,
+            )
+            .fetch_all(&mut **tx)
+            .await
+            .map_err(db)?;
+            changes.extend(profiles.into_iter().map(|profile| {
+                MergeChange::new(
+                    "invoicing",
+                    "invoicing_customers",
+                    json!({ "id": profile.id }),
+                    json!({ "company_id": profile.company_id }),
+                )
+            }));
         }
         Ok((changes, written, deleted))
     }
