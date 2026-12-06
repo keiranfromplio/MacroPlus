@@ -62,6 +62,7 @@ CRM: [selective email contribution design](design/crm-selective-email-contributi
 
 Customer invoicing: [the Billing section plan](design/customer-invoicing.md) (proposed).
 
-Self-hosting: [single-host deployment for one team](design/single-host-deployment.md) (proposed).
+Self-hosting: [single-host deployment for one team](design/single-host-deployment.md) and
+[hosting step by step, with and without AWS](design/hosting-steps.md) (proposed).
 
 Fork maintenance: [taking updates from upstream](development/upstream-updates.md).
