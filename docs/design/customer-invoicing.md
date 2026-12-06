@@ -95,14 +95,25 @@ approved and sent, and the 1 April draft opens.
 - Adding, changing or ending a recurring service updates the open draft in the
   same transaction. The daily job is the safety net.
 - A recurring line a person has edited stops following its service and is
-  marked so in the editor, with "reset to service price".
+  marked so in the editor, with "reset to service price". A recurring line is
+  not removed by hand: pausing, ending or deleting the service removes it (an
+  edited line stays until the service is deleted).
 - A service that starts mid-month is counted from the 1st of the next month, so
   its first line covers its first full period. The part-month before that is a
   manual line.
-- A service that ends has its final period billed on the following 1st, then
-  drops off.
+- A service that ends has its final period billed on the 1st after its end
+  date, then drops off. In arrears that can be before the period's own end (a
+  quarter ended in its second month bills on the next 1st); the line's period
+  stops at the end date and its price is not pro-rated. In advance, no period
+  starting after the end date bills.
 - Customers with no recurring services get no automatic draft. A person creates
-  a one-off invoice with any date.
+  a one-off invoice with any date. One-off invoices sit outside the
+  one-open-draft-per-date key, and only they change issue date or site after
+  creation; a monthly draft changes only its due date.
+- The job acts for no person, so it skips the per-person rollout flag and
+  drafts only for teams that switched invoicing on in settings. A service
+  change syncs only the current open draft (the next 1st), not older drafts
+  still awaiting approval.
 - A customer set to invoice per site gets one open draft per site instead. Each
   recurring service and each added line belongs to a site, and each site can
   have its own billing emails and address. For other customers a site is only a

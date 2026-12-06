@@ -26,6 +26,7 @@ import {
   type DocumentUploadFinalizerLambdaEnvVars,
 } from './document-upload-finalizer-lambda';
 import { CalendarReminderDispatchQueue } from './calendar-reminder-dispatch-queue';
+import { InvoicingDraftingQueue } from './invoicing-drafting-queue';
 import { ReminderDispatchQueue } from './reminder-dispatch-queue';
 import { SlackImportQueue } from './slack-import-queue';
 import { deploySlackImportWorker } from './slack-import-worker';
@@ -305,6 +306,14 @@ export const calendarReminderDispatchQueueArn =
 export const calendarReminderDispatchQueueName =
   calendarReminderDispatchQueue.queue.name;
 
+const invoicingDraftingQueue = new InvoicingDraftingQueue(
+  `invoicing-drafting-${stack}`,
+  { tags }
+);
+
+export const invoicingDraftingQueueArn = invoicingDraftingQueue.queue.arn;
+export const invoicingDraftingQueueName = invoicingDraftingQueue.queue.name;
+
 const MACRO_API_TOKENS = getMacroApiToken();
 
 const GITHUB_WEBHOOK_SECRET_KEY = config.require('github_webhook_secret_key');
@@ -360,6 +369,7 @@ const cloudStorageService = new CloudStorageService(
       // Both directions: the sweep publishes onto it and the workers read it.
       reminderDispatchQueue.queue.arn,
       calendarReminderDispatchQueue.queue.arn,
+      invoicingDraftingQueue.queue.arn,
     ],
     vpc: coparse_api_vpc,
     platform: {

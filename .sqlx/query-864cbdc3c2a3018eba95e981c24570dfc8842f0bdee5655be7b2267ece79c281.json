@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE invoicing_recurring_services SET\n                   site_id = $3, description = $4, quantity = $5::int8::numeric / 1000,\n                   price_override_minor = $6, interval_months = $7, bill_in_advance = $8,\n                   start_date = $9, end_date = $10, status = $11, updated_at = $12\n               WHERE id = $1 AND team_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Int8",
+        "Int8",
+        "Int2",
+        "Bool",
+        "Date",
+        "Date",
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "864cbdc3c2a3018eba95e981c24570dfc8842f0bdee5655be7b2267ece79c281"
+}

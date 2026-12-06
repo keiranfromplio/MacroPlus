@@ -1,13 +1,13 @@
 use async_graphql::{EmptySubscription, MaybeUndefined, Object, Schema};
 use chrono::{TimeZone, Utc};
-use invoicing::domain::models::{CustomerCursor, InvoicingError, ProductCursor};
+use invoicing::domain::models::{CustomerCursor, InvoiceCursor, InvoicingError, ProductCursor};
 use uuid::Uuid;
 
 use crate::{
     InvoicingMutationRoot, graphql_error,
     query::{
-        decode_customer_cursor, decode_product_cursor, encode_customer_cursor,
-        encode_product_cursor,
+        decode_customer_cursor, decode_invoice_cursor, decode_product_cursor,
+        encode_customer_cursor, encode_invoice_cursor, encode_product_cursor,
     },
     tri,
 };
@@ -61,6 +61,27 @@ fn cursors_round_trip_and_reject_garbage() {
         customer
     );
     assert!(decode_product_cursor("not a cursor".into()).is_err());
+    let invoice = InvoiceCursor {
+        issue_date: chrono::NaiveDate::from_ymd_opt(2026, 7, 1).unwrap(),
+        id: Uuid::now_v7(),
+    };
+    assert_eq!(
+        decode_invoice_cursor(encode_invoice_cursor(invoice.clone())).unwrap(),
+        invoice
+    );
+}
+
+#[test]
+fn dates_are_iso_days_and_quantities_thousandths() {
+    use crate::invoice_inputs::parse_date;
+    assert_eq!(
+        parse_date("2026-07-01", "issueDate").unwrap(),
+        chrono::NaiveDate::from_ymd_opt(2026, 7, 1).unwrap()
+    );
+    for bad in ["2026-7-1x", "01/07/2026", "2026-02-30", ""] {
+        let error = parse_date(bad, "issueDate").unwrap_err();
+        assert_eq!(code(&error), Some("BAD_USER_INPUT".into()));
+    }
 }
 
 struct Query;
@@ -75,7 +96,7 @@ impl Query {
 /// Every type registers and the names the web uses are stable.
 #[test]
 fn schema_exposes_the_invoicing_surface() {
-    let sdl = Schema::build(Query, InvoicingMutationRoot, EmptySubscription)
+    let sdl = Schema::build(Query, InvoicingMutationRoot::default(), EmptySubscription)
         .finish()
         .sdl();
     for name in [
@@ -85,6 +106,18 @@ fn schema_exposes_the_invoicing_surface() {
         "createInvoicingCustomer(",
         "setInvoicingCustomerPrice(",
         "resolvePrice(",
+        "type InvoicingInvoice ",
+        "type InvoicingRecurringService ",
+        "enum InvoicingInvoiceStatus",
+        "createInvoicingRecurringService(",
+        "ensureInvoicingOpenDraft(",
+        "updateInvoicingInvoiceHeader(",
+        "reorderInvoicingInvoiceLines(",
+        "resetInvoicingInvoiceLine(",
+        "deleteInvoicingDraft(",
+        "openDraft(",
+        "recurringServices",
+        "RECURRING_SERVICE",
     ] {
         assert!(sdl.contains(name), "missing {name}");
     }

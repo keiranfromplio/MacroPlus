@@ -5,6 +5,8 @@
 
 mod catalogue;
 mod customers;
+mod invoices;
+mod recurring;
 mod settings;
 
 #[cfg(test)]
@@ -17,6 +19,15 @@ pub use catalogue::{
 pub use customers::{
     Customer, CustomerCursor, CustomerPage, CustomerPatch, CustomerPrice, CustomerQuery,
     CustomerSite, CustomerStatus, NewCustomer, NewCustomerSite, SitePatch,
+};
+pub(crate) use invoices::line_description;
+pub use invoices::{
+    Invoice, InvoiceCursor, InvoiceEvent, InvoiceEventKind, InvoiceHeaderPatch, InvoiceLine,
+    InvoicePage, InvoiceQuery, InvoiceStatus, InvoiceTotals, InvoiceWithLines, LineAmounts,
+    LineCharge, LineKind, LinePatch, LinePeriod, NewInvoiceLine, Quantity, invoice_totals,
+};
+pub use recurring::{
+    NewRecurringService, RecurringService, RecurringServicePatch, RecurringStatus, ServiceInterval,
 };
 pub use settings::{CurrencyCode, DueDay, InvoicingSettings, SettingsPatch};
 
@@ -83,6 +94,12 @@ pub const MAX_TAX_RATES: usize = 200;
 pub const MAX_SITES: usize = 500;
 /// Most customer prices one customer has.
 pub const MAX_CUSTOMER_PRICES: usize = 2000;
+/// Most recurring services one customer has.
+pub const MAX_RECURRING_SERVICES: usize = 500;
+/// Most lines on one invoice.
+pub const MAX_INVOICE_LINES: usize = 500;
+/// Most audit events read for one invoice.
+pub const MAX_INVOICE_EVENTS: usize = 500;
 
 /// A required name: trimmed, not empty, at most [`MAX_NAME_CHARS`].
 pub(crate) fn required_name(field: &str, value: &str) -> Result<String, InvoicingError> {

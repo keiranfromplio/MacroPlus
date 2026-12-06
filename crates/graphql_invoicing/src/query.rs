@@ -6,7 +6,8 @@ use async_graphql::{Context, ID, Object};
 use chrono::{DateTime, Utc};
 use graphql_common::{parse_id, parse_limit};
 use invoicing::domain::models::{
-    CustomerCursor, CustomerQuery, InvoicingError, MAX_PAGE_SIZE, ProductCursor, ProductQuery,
+    CustomerCursor, CustomerQuery, InvoiceCursor, InvoiceQuery, InvoicingError, MAX_PAGE_SIZE,
+    ProductCursor, ProductQuery,
 };
 use models_pagination::Base64Str;
 use serde::{Deserialize, Serialize};
@@ -19,6 +20,11 @@ use crate::{
     GraphqlInvoicingSettings, GraphqlInvoicingTaxRate, bad_input,
     context::{self, InvoicingGraphqlContext},
     graphql_error,
+    invoice_inputs::parse_date,
+    invoice_objects::{
+        GraphqlInvoicingInvoice, GraphqlInvoicingInvoicePage, GraphqlInvoicingInvoiceStatus,
+        GraphqlInvoicingRecurringService,
+    },
 };
 
 /// Default page size for the catalogue and customer lists.
@@ -82,6 +88,30 @@ pub(crate) fn decode_customer_cursor(cursor: String) -> async_graphql::Result<Cu
         .map_err(|_| bad_input("invalid cursor"))?;
     Ok(CustomerCursor {
         created_at: wire.c,
+        id: wire.i,
+    })
+}
+
+#[derive(Serialize, Deserialize)]
+struct InvoiceCursorWire {
+    d: chrono::NaiveDate,
+    i: Uuid,
+}
+
+pub(crate) fn encode_invoice_cursor(cursor: InvoiceCursor) -> String {
+    Base64Str::encode_json(InvoiceCursorWire {
+        d: cursor.issue_date,
+        i: cursor.id,
+    })
+    .type_erase()
+}
+
+pub(crate) fn decode_invoice_cursor(cursor: String) -> async_graphql::Result<InvoiceCursor> {
+    let wire: InvoiceCursorWire = Base64Str::new_from_string(cursor)
+        .decode_json()
+        .map_err(|_| bad_input("invalid cursor"))?;
+    Ok(InvoiceCursor {
+        issue_date: wire.d,
         id: wire.i,
     })
 }
@@ -282,5 +312,122 @@ impl GraphqlInvoicing {
             .await
             .map_err(graphql_error)?;
         Ok(price.into())
+    }
+
+    /// A customer's recurring services, oldest first.
+    async fn recurring_services(
+        &self,
+        ctx: &Context<'_>,
+        customer_id: ID,
+    ) -> async_graphql::Result<Vec<GraphqlInvoicingRecurringService>> {
+        let customer_id = parse_id(customer_id, "customerId")?;
+        let services = services(ctx)?
+            .service()
+            .recurring_services(&self.team, customer_id)
+            .await
+            .map_err(graphql_error)?;
+        Ok(services.into_iter().map(Into::into).collect())
+    }
+
+    /// One recurring service.
+    async fn recurring_service(
+        &self,
+        ctx: &Context<'_>,
+        id: ID,
+    ) -> async_graphql::Result<GraphqlInvoicingRecurringService> {
+        let id = parse_id(id, "id")?;
+        let service = services(ctx)?
+            .service()
+            .recurring_service(&self.team, id)
+            .await
+            .map_err(graphql_error)?;
+        Ok(service.into())
+    }
+
+    /// A page of the team's invoices, newest issue date first. Issue dates
+    /// are `YYYY-MM-DD`, both bounds inclusive.
+    #[expect(clippy::too_many_arguments, reason = "one argument per filter")]
+    async fn invoices(
+        &self,
+        ctx: &Context<'_>,
+        customer_id: Option<ID>,
+        status: Option<GraphqlInvoicingInvoiceStatus>,
+        issued_from: Option<String>,
+        issued_to: Option<String>,
+        after: Option<String>,
+        limit: Option<i32>,
+    ) -> async_graphql::Result<GraphqlInvoicingInvoicePage> {
+        let query = InvoiceQuery {
+            customer_id: customer_id
+                .map(|id| parse_id(id, "customerId"))
+                .transpose()?,
+            status: status.map(Into::into),
+            issued_from: issued_from
+                .map(|date| parse_date(&date, "issuedFrom"))
+                .transpose()?,
+            issued_to: issued_to
+                .map(|date| parse_date(&date, "issuedTo"))
+                .transpose()?,
+            after: after.map(decode_invoice_cursor).transpose()?,
+            limit: page_limit(limit)?,
+        };
+        let page = services(ctx)?
+            .service()
+            .invoices(&self.team, query)
+            .await
+            .map_err(graphql_error)?;
+        Ok(GraphqlInvoicingInvoicePage {
+            items: page
+                .invoices
+                .into_iter()
+                .map(|invoice| GraphqlInvoicingInvoice {
+                    team: Arc::clone(&self.team),
+                    invoice,
+                    lines: None,
+                })
+                .collect(),
+            next_cursor: page.next.map(encode_invoice_cursor),
+        })
+    }
+
+    /// One invoice.
+    async fn invoice(
+        &self,
+        ctx: &Context<'_>,
+        id: ID,
+    ) -> async_graphql::Result<GraphqlInvoicingInvoice> {
+        let id = parse_id(id, "id")?;
+        let invoice = services(ctx)?
+            .service()
+            .invoice(&self.team, id)
+            .await
+            .map_err(graphql_error)?;
+        Ok(GraphqlInvoicingInvoice {
+            team: Arc::clone(&self.team),
+            invoice,
+            lines: None,
+        })
+    }
+
+    /// The customer's (or site's) open monthly draft, dated the 1st of next
+    /// month in the team's time zone; null until it exists.
+    async fn open_draft(
+        &self,
+        ctx: &Context<'_>,
+        customer_id: ID,
+        site_id: Option<ID>,
+    ) -> async_graphql::Result<Option<GraphqlInvoicingInvoice>> {
+        let customer_id = parse_id(customer_id, "customerId")?;
+        let site_id = site_id.map(|id| parse_id(id, "siteId")).transpose()?;
+        let draft = services(ctx)?
+            .service()
+            .open_draft(&self.team, customer_id, site_id)
+            .await
+            .map_err(graphql_error)?;
+        Ok(draft.map(|invoice| GraphqlInvoicingInvoice {
+            team: Arc::clone(&self.team),
+            invoice,
+            lines: None,
+        }))
     }
 }

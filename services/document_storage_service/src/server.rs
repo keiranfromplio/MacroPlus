@@ -318,6 +318,7 @@ async fn run_server() -> anyhow::Result<()> {
     let email_scheduled_queue = macro_queues::EmailScheduledQueue::new();
     let reminder_dispatch_queue = macro_queues::ReminderDispatchQueue::new();
     let calendar_reminder_dispatch_queue = macro_queues::CalendarReminderDispatchQueue::new();
+    let invoicing_drafting_queue = macro_queues::InvoicingDraftingQueue::new();
     let sqs_client = sqs_client::SQS::new(aws_sdk_sqs::Client::new(&aws_config))
         .search_event_queue(&search_event_queue)
         .document_delete_queue(&document_delete_queue)
@@ -2981,6 +2982,32 @@ async fn run_server() -> anyhow::Result<()> {
                     .drain(cancellation_token)
                     .await;
             }
+        }
+    });
+
+    // Daily invoice drafting: an EventBridge rule drops a sweep tick on this
+    // queue each day; it fans out per team, then per customer, on the same
+    // queue (invoicing::inbound::drafting_worker).
+    let invoicing_drafting_worker = {
+        let queue = invoicing::outbound::sqs_drafting_queue::SqsDraftingQueue::new(
+            aws_sdk_sqs::Client::new(&aws_config),
+            invoicing_drafting_queue.to_string(),
+        );
+        invoicing::inbound::drafting_worker::DraftingWorker::new(
+            invoicing::domain::drafting_job::DraftingJobService::new(
+                invoicing::outbound::pg_invoicing_repo::PgInvoicingRepository::new(db.clone()),
+                queue.clone(),
+            ),
+            queue,
+        )
+    };
+
+    consumer_tracker.spawn({
+        let cancellation_token = consumer_cancellation_token.clone();
+        async move {
+            tracing::info!("starting invoicing drafting worker");
+            invoicing_drafting_worker.run(cancellation_token).await;
+            tracing::info!("invoicing drafting worker stopped");
         }
     });
 

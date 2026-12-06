@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO invoicing_invoice_lines (\n               id, team_id, invoice_id, position, kind, site_id, recurring_service_id,\n               period_start, period_end, product_id, description, quantity, unit_price_minor,\n               tax_rate_id, tax_basis_points, hand_edited, task_id\n           )\n           SELECT l.id, $1, $2, l.position, l.kind, l.site_id, l.recurring_service_id,\n                  l.period_start, l.period_end, l.product_id, l.description,\n                  l.quantity_thousandths::numeric / 1000, l.unit_price_minor, l.tax_rate_id,\n                  l.tax_basis_points, l.hand_edited, l.task_id\n           FROM unnest(\n               $3::uuid[], $4::int4[], $5::text[], $6::uuid[], $7::uuid[], $8::date[],\n               $9::date[], $10::uuid[], $11::text[], $12::int8[], $13::int8[], $14::uuid[],\n               $15::int4[], $16::bool[], $17::uuid[]\n           ) AS l(id, position, kind, site_id, recurring_service_id, period_start, period_end,\n                  product_id, description, quantity_thousandths, unit_price_minor,\n                  tax_rate_id, tax_basis_points, hand_edited, task_id)\n           ON CONFLICT (id) DO UPDATE SET\n               invoice_id = EXCLUDED.invoice_id,\n               position = EXCLUDED.position,\n               kind = EXCLUDED.kind,\n               site_id = EXCLUDED.site_id,\n               recurring_service_id = EXCLUDED.recurring_service_id,\n               period_start = EXCLUDED.period_start,\n               period_end = EXCLUDED.period_end,\n               product_id = EXCLUDED.product_id,\n               description = EXCLUDED.description,\n               quantity = EXCLUDED.quantity,\n               unit_price_minor = EXCLUDED.unit_price_minor,\n               tax_rate_id = EXCLUDED.tax_rate_id,\n               tax_basis_points = EXCLUDED.tax_basis_points,\n               hand_edited = EXCLUDED.hand_edited,\n               task_id = EXCLUDED.task_id,\n               updated_at = now()\n           WHERE invoicing_invoice_lines.team_id = EXCLUDED.team_id",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "UuidArray",
+        "Int4Array",
+        "TextArray",
+        "UuidArray",
+        "UuidArray",
+        "DateArray",
+        "DateArray",
+        "UuidArray",
+        "TextArray",
+        "Int8Array",
+        "Int8Array",
+        "UuidArray",
+        "Int4Array",
+        "BoolArray",
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fb73b70fe061ca572391f9b45347e5559bf3281ce78569ebf5d06acefa82a648"
+}

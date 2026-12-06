@@ -357,6 +357,20 @@ impl GraphqlInvoicingCustomer {
         Ok(sites.into_iter().map(Into::into).collect())
     }
 
+    /// The customer's recurring services, oldest first.
+    async fn recurring_services(
+        &self,
+        ctx: &Context<'_>,
+    ) -> async_graphql::Result<Vec<crate::invoice_objects::GraphqlInvoicingRecurringService>> {
+        let services = ctx
+            .data::<InvoicingGraphqlContext>()?
+            .service()
+            .recurring_services(&self.team, self.customer.id)
+            .await
+            .map_err(graphql_error)?;
+        Ok(services.into_iter().map(Into::into).collect())
+    }
+
     /// The customer's own prices.
     async fn prices(
         &self,
@@ -447,6 +461,8 @@ impl From<CustomerPrice> for GraphqlInvoicingCustomerPrice {
 pub enum GraphqlInvoicingPriceSource {
     /// Typed on the line.
     Line,
+    /// Set on the recurring service the line bills.
+    RecurringService,
     /// The customer's own price.
     CustomerPrice,
     /// The product's default.
@@ -457,6 +473,7 @@ impl From<PriceSource> for GraphqlInvoicingPriceSource {
     fn from(source: PriceSource) -> Self {
         match source {
             PriceSource::Line => Self::Line,
+            PriceSource::RecurringService => Self::RecurringService,
             PriceSource::CustomerPrice => Self::CustomerPrice,
             PriceSource::ProductDefault => Self::ProductDefault,
         }

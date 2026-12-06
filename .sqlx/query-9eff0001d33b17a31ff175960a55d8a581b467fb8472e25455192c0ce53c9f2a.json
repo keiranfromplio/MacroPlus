@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM invoicing_invoice_lines\n                   WHERE invoice_id = $1 AND team_id = $2 AND id = ANY($3)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9eff0001d33b17a31ff175960a55d8a581b467fb8472e25455192c0ce53c9f2a"
+}

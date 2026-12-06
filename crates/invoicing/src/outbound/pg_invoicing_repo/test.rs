@@ -12,6 +12,8 @@ use crate::domain::{
     ports::InvoicingRepository,
 };
 
+mod invoices;
+
 const ADMIN: &str = "macro|invoicing-admin@example.com";
 const MEMBER: &str = "macro|invoicing-member@example.com";
 const OTHER_OWNER: &str = "macro|invoicing-other@example.com";

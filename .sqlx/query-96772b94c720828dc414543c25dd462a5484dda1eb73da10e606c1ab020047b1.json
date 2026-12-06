@@ -1,0 +1,36 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT recurring_service_id AS \"recurring_service_id!\", period_start AS \"period_start!\",\n                      invoice_id\n               FROM invoicing_invoice_lines\n               WHERE recurring_service_id = ANY($1) AND period_start = ANY($2)\n                 AND team_id = $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "recurring_service_id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "period_start!",
+        "type_info": "Date"
+      },
+      {
+        "ordinal": 2,
+        "name": "invoice_id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "DateArray",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "96772b94c720828dc414543c25dd462a5484dda1eb73da10e606c1ab020047b1"
+}

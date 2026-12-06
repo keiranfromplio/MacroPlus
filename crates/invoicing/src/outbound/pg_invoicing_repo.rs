@@ -5,18 +5,25 @@
 mod access;
 mod catalogue;
 mod customers;
+mod invoice_store;
+mod invoices;
 mod settings;
 
 #[cfg(test)]
 mod test;
 
+use chrono::NaiveDate;
 use sqlx::PgPool;
 use uuid::Uuid;
 
+pub use invoice_store::PgInvoiceStore;
+
 use crate::domain::{
+    invoice_ports::InvoiceRepository,
     models::{
-        Customer, CustomerPage, CustomerPrice, CustomerQuery, CustomerSite, InvoicingError,
-        InvoicingSettings, MemberAccess, Product, ProductPage, ProductQuery, TaxRate,
+        Customer, CustomerPage, CustomerPrice, CustomerQuery, CustomerSite, Invoice, InvoiceEvent,
+        InvoiceLine, InvoicePage, InvoiceQuery, InvoicingError, InvoicingSettings, MemberAccess,
+        Product, ProductPage, ProductQuery, RecurringService, TaxRate,
     },
     ports::{Apply, InvoicingRepository},
 };
@@ -247,5 +254,89 @@ impl InvoicingRepository for PgInvoicingRepository {
         product_id: Uuid,
     ) -> Result<bool, InvoicingError> {
         customers::remove_customer_price(&self.pool, team_id, customer_id, product_id).await
+    }
+}
+
+impl InvoiceRepository for PgInvoicingRepository {
+    type Store = PgInvoiceStore;
+
+    async fn begin(&self) -> Result<PgInvoiceStore, InvoicingError> {
+        PgInvoiceStore::begin(&self.pool).await
+    }
+
+    async fn invoices(
+        &self,
+        team_id: Uuid,
+        query: &InvoiceQuery,
+    ) -> Result<InvoicePage, InvoicingError> {
+        invoices::invoices(&self.pool, team_id, query).await
+    }
+
+    async fn invoice(&self, team_id: Uuid, id: Uuid) -> Result<Option<Invoice>, InvoicingError> {
+        invoices::invoice(&self.pool, team_id, id).await
+    }
+
+    async fn open_draft(
+        &self,
+        team_id: Uuid,
+        customer_id: Uuid,
+        site_id: Option<Uuid>,
+        issue_date: NaiveDate,
+    ) -> Result<Option<Invoice>, InvoicingError> {
+        invoices::open_draft(&self.pool, team_id, customer_id, site_id, issue_date).await
+    }
+
+    async fn invoice_lines(
+        &self,
+        team_id: Uuid,
+        invoice_id: Uuid,
+        limit: i64,
+    ) -> Result<Vec<InvoiceLine>, InvoicingError> {
+        let mut conn = self.pool.acquire().await.map_err(storage)?;
+        invoices::invoice_lines(&mut conn, team_id, invoice_id, limit).await
+    }
+
+    async fn invoice_events(
+        &self,
+        team_id: Uuid,
+        invoice_id: Uuid,
+        limit: i64,
+    ) -> Result<Vec<InvoiceEvent>, InvoicingError> {
+        invoices::invoice_events(&self.pool, team_id, invoice_id, limit).await
+    }
+
+    async fn recurring_services(
+        &self,
+        team_id: Uuid,
+        customer_id: Uuid,
+        limit: i64,
+    ) -> Result<Vec<RecurringService>, InvoicingError> {
+        let mut conn = self.pool.acquire().await.map_err(storage)?;
+        invoices::recurring_services(&mut conn, team_id, customer_id, limit).await
+    }
+
+    async fn recurring_service(
+        &self,
+        team_id: Uuid,
+        id: Uuid,
+    ) -> Result<Option<RecurringService>, InvoicingError> {
+        invoices::recurring_service(&self.pool, team_id, id).await
+    }
+
+    async fn drafting_teams(
+        &self,
+        after: Option<Uuid>,
+        limit: i64,
+    ) -> Result<Vec<Uuid>, InvoicingError> {
+        invoices::drafting_teams(&self.pool, after, limit).await
+    }
+
+    async fn drafting_customers(
+        &self,
+        team_id: Uuid,
+        after: Option<Uuid>,
+        limit: i64,
+    ) -> Result<Vec<Uuid>, InvoicingError> {
+        invoices::drafting_customers(&self.pool, team_id, after, limit).await
     }
 }

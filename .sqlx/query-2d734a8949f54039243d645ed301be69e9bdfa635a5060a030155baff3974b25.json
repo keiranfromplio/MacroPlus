@@ -1,0 +1,107 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, team_id, customer_id, site_id, product_id, description,\n                  (quantity * 1000)::bigint AS quantity_thousandths, price_override_minor,\n                  interval_months, bill_in_advance, start_date, end_date, status, created_at,\n                  updated_at\n           FROM invoicing_recurring_services\n           WHERE id = $1 AND team_id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "team_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "customer_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "site_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 4,
+        "name": "product_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 5,
+        "name": "description",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "quantity_thousandths",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 7,
+        "name": "price_override_minor",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 8,
+        "name": "interval_months",
+        "type_info": "Int2"
+      },
+      {
+        "ordinal": 9,
+        "name": "bill_in_advance",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 10,
+        "name": "start_date",
+        "type_info": "Date"
+      },
+      {
+        "ordinal": 11,
+        "name": "end_date",
+        "type_info": "Date"
+      },
+      {
+        "ordinal": 12,
+        "name": "status",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 13,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 14,
+        "name": "updated_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      null,
+      true,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "2d734a8949f54039243d645ed301be69e9bdfa635a5060a030155baff3974b25"
+}

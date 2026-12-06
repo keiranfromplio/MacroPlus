@@ -651,6 +651,15 @@ queue! {
             dev: "calendar-reminder-dispatch-queue-dev",
             prod: "calendar-reminder-dispatch-queue-prod",
         },
+        /// Queue for the daily invoice drafting job.
+        ///
+        /// Carries the daily sweep tick, which an EventBridge rule publishes
+        /// directly, and the per-team and per-customer messages it fans out.
+        pub InvoicingDraftingQueue {
+            local: "invoicing-drafting-queue",
+            dev: "invoicing-drafting-queue-dev",
+            prod: "invoicing-drafting-queue-prod",
+        },
         /// Queue for the Google Calendar sync backfill process (calendar_service).
         ///
         /// Calendar keeps its own backfill queue rather than sharing the email

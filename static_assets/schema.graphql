@@ -45,6 +45,44 @@ input ActivityOverviewInput {
 }
 
 """
+A product, labour or text line to add.
+"""
+input AddInvoicingInvoiceLineInput {
+	"""
+	Product, labour or text; recurring lines come from services.
+	"""
+	kind: InvoicingLineKind!
+	"""
+	The product; required on a product line.
+	"""
+	productId: ID
+	"""
+	Text; absent uses the product's name.
+	"""
+	description: String
+	"""
+	Quantity in thousandths; absent is one. Not on a text line.
+	"""
+	quantityMilli: Int
+	"""
+	Unit price; absent resolves from the customer's and product's prices.
+	"""
+	unitPriceMinor: Int
+	"""
+	Tax rate; absent uses the product's, else the team's default.
+	"""
+	taxRateId: ID
+	"""
+	The site, on an invoice for the whole customer.
+	"""
+	siteId: ID
+	"""
+	Zero-based place among the lines; absent appends.
+	"""
+	index: Int
+}
+
+"""
 Input for adding an option to a select definition or tag set.
 """
 input AddPropertyOptionInput {
@@ -917,6 +955,59 @@ type CompleteMutationRoot {
 	Remove a customer's own price for a product; false when it had none.
 	"""
 	removeInvoicingCustomerPrice(customerId: ID!, productId: ID!): Boolean!
+	"""
+	Add a recurring service; the open draft gains its line when one is due.
+	"""
+	createInvoicingRecurringService(input: CreateInvoicingRecurringServiceInput!): InvoicingRecurringService!
+	"""
+	Change, pause or end a recurring service; the open draft follows.
+	"""
+	updateInvoicingRecurringService(id: ID!, input: UpdateInvoicingRecurringServiceInput!): InvoicingRecurringService!
+	"""
+	Delete a recurring service and its open draft lines; refused once
+	another invoice bills it (end it instead).
+	"""
+	deleteInvoicingRecurringService(id: ID!): ID!
+	"""
+	The customer's (or site's) open monthly draft, made if missing, with
+	every recurring line due on it.
+	"""
+	ensureInvoicingOpenDraft(customerId: ID!, siteId: ID): InvoicingInvoice!
+	"""
+	Draft a one-off invoice with any dates.
+	"""
+	createInvoicingOneOffInvoice(input: CreateInvoicingOneOffInvoiceInput!): InvoicingInvoice!
+	"""
+	Change a draft's site, issue date or due date. A monthly draft
+	changes only its due date.
+	"""
+	updateInvoicingInvoiceHeader(id: ID!, rowVersion: Int!, input: UpdateInvoicingInvoiceHeaderInput!): InvoicingInvoice!
+	"""
+	Delete a draft. A monthly draft comes back on the next daily run while
+	a recurring service is due on it.
+	"""
+	deleteInvoicingDraft(id: ID!, rowVersion: Int!): ID!
+	"""
+	Add a product, labour or text line.
+	"""
+	addInvoicingInvoiceLine(invoiceId: ID!, rowVersion: Int!, input: AddInvoicingInvoiceLineInput!): InvoicingInvoice!
+	"""
+	Change a line; a changed recurring line stops following its service.
+	"""
+	updateInvoicingInvoiceLine(invoiceId: ID!, lineId: ID!, rowVersion: Int!, input: UpdateInvoicingInvoiceLineInput!): InvoicingInvoice!
+	"""
+	Remove a product, labour or text line. A recurring line is changed
+	through its service instead (`CONFLICT`).
+	"""
+	removeInvoicingInvoiceLine(invoiceId: ID!, lineId: ID!, rowVersion: Int!): InvoicingInvoice!
+	"""
+	Put the lines in the order of `lineIds`, which names every line once.
+	"""
+	reorderInvoicingInvoiceLines(invoiceId: ID!, rowVersion: Int!, lineIds: [ID!]!): InvoicingInvoice!
+	"""
+	Make a hand-edited recurring line follow its service again.
+	"""
+	resetInvoicingInvoiceLine(invoiceId: ID!, lineId: ID!, rowVersion: Int!): InvoicingInvoice!
 }
 
 """
@@ -1197,6 +1288,28 @@ input CreateInvoicingCustomerInput {
 }
 
 """
+A one-off draft with any dates.
+"""
+input CreateInvoicingOneOffInvoiceInput {
+	"""
+	The customer.
+	"""
+	customerId: ID!
+	"""
+	The site, for a customer billed per site.
+	"""
+	siteId: ID
+	"""
+	Issue date.
+	"""
+	issueDate: String!
+	"""
+	Due date; absent uses the due day on or after the issue date.
+	"""
+	dueDate: String
+}
+
+"""
 A product to add.
 """
 input CreateInvoicingProductInput {
@@ -1244,6 +1357,52 @@ input CreateInvoicingProductInput {
 	Items carry serial numbers (needs stock tracking).
 	"""
 	serialised: Boolean! = false
+}
+
+"""
+A recurring service to add.
+"""
+input CreateInvoicingRecurringServiceInput {
+	"""
+	The customer.
+	"""
+	customerId: ID!
+	"""
+	The site; absent for the customer as a whole.
+	"""
+	siteId: ID
+	"""
+	The product billed.
+	"""
+	productId: ID!
+	"""
+	The line's text; absent uses the product's name.
+	"""
+	description: String
+	"""
+	Quantity in thousandths.
+	"""
+	quantityMilli: Int! = 1000
+	"""
+	A price for this service; absent uses the customer's or product's.
+	"""
+	priceOverrideMinor: Int
+	"""
+	1, 3 or 12; absent uses the product's default, else monthly.
+	"""
+	intervalMonths: Int
+	"""
+	Bill in advance; absent uses the product's default.
+	"""
+	billInAdvance: Boolean
+	"""
+	First billing date.
+	"""
+	startDate: String!
+	"""
+	Last day of service.
+	"""
+	endDate: String
 }
 
 """
@@ -14266,6 +14425,28 @@ type Invoicing {
 	the line, else the customer's own price, else the product's default.
 	"""
 	resolvePrice(productId: ID!, customerId: ID, linePriceMinor: Int): InvoicingResolvedPrice!
+	"""
+	A customer's recurring services, oldest first.
+	"""
+	recurringServices(customerId: ID!): [InvoicingRecurringService!]!
+	"""
+	One recurring service.
+	"""
+	recurringService(id: ID!): InvoicingRecurringService!
+	"""
+	A page of the team's invoices, newest issue date first. Issue dates
+	are `YYYY-MM-DD`, both bounds inclusive.
+	"""
+	invoices(customerId: ID, status: InvoicingInvoiceStatus, issuedFrom: String, issuedTo: String, after: String, limit: Int): InvoicingInvoicePage!
+	"""
+	One invoice.
+	"""
+	invoice(id: ID!): InvoicingInvoice!
+	"""
+	The customer's (or site's) open monthly draft, dated the 1st of next
+	month in the team's time zone; null until it exists.
+	"""
+	openDraft(customerId: ID!, siteId: ID): InvoicingInvoice
 }
 
 """
@@ -14340,6 +14521,10 @@ type InvoicingCustomer {
 	"""
 	sites: [InvoicingSite!]!
 	"""
+	The customer's recurring services, oldest first.
+	"""
+	recurringServices: [InvoicingRecurringService!]!
+	"""
 	The customer's own prices.
 	"""
 	prices: [InvoicingCustomerPrice!]!
@@ -14396,6 +14581,293 @@ enum InvoicingCustomerStatus {
 }
 
 """
+An invoice.
+"""
+type InvoicingInvoice {
+	"""
+	Id.
+	"""
+	id: ID!
+	"""
+	The customer billed.
+	"""
+	customerId: ID!
+	"""
+	The site, for a customer billed per site.
+	"""
+	siteId: ID
+	"""
+	Where it is in its life.
+	"""
+	status: InvoicingInvoiceStatus!
+	"""
+	Made by a person with its own date, not the month's open draft.
+	"""
+	oneOff: Boolean!
+	"""
+	Issue date.
+	"""
+	issueDate: String!
+	"""
+	Due date.
+	"""
+	dueDate: String!
+	"""
+	ISO 4217 code of every amount.
+	"""
+	currency: String!
+	"""
+	Sum of line subtotals.
+	"""
+	subtotalMinor: Int!
+	"""
+	Sum of line taxes.
+	"""
+	taxMinor: Int!
+	"""
+	Subtotal plus tax.
+	"""
+	totalMinor: Int!
+	"""
+	Every edit names this; a stale one is refused with `CONFLICT`.
+	"""
+	rowVersion: Int!
+	"""
+	Created.
+	"""
+	createdAt: DateTime!
+	"""
+	Last change.
+	"""
+	updatedAt: DateTime!
+	"""
+	The lines in order.
+	"""
+	lines: [InvoicingInvoiceLine!]!
+	"""
+	The audit trail, newest first.
+	"""
+	events: [InvoicingInvoiceEvent!]!
+}
+
+"""
+One entry in an invoice's audit trail.
+"""
+type InvoicingInvoiceEvent {
+	"""
+	Id.
+	"""
+	id: ID!
+	"""
+	What happened.
+	"""
+	kind: InvoicingInvoiceEventKind!
+	"""
+	Who did it; null for the daily drafting job.
+	"""
+	actorUserId: String
+	"""
+	The line it concerned.
+	"""
+	lineId: ID
+	"""
+	The invoice's version after it.
+	"""
+	rowVersion: Int!
+	"""
+	When.
+	"""
+	createdAt: DateTime!
+}
+
+"""
+What happened to an invoice.
+"""
+enum InvoicingInvoiceEventKind {
+	"""
+	Created.
+	"""
+	DRAFTED
+	"""
+	Recurring lines followed their services.
+	"""
+	RECURRING_SYNCED
+	"""
+	Header changed.
+	"""
+	HEADER_EDITED
+	"""
+	A line added.
+	"""
+	LINE_ADDED
+	"""
+	A line changed.
+	"""
+	LINE_UPDATED
+	"""
+	A line removed.
+	"""
+	LINE_REMOVED
+	"""
+	Lines reordered.
+	"""
+	LINES_REORDERED
+	"""
+	A recurring line reset to its service.
+	"""
+	LINE_RESET
+	"""
+	The draft deleted.
+	"""
+	DELETED
+}
+
+"""
+A line on an invoice.
+"""
+type InvoicingInvoiceLine {
+	"""
+	Id.
+	"""
+	id: ID!
+	"""
+	Order on the invoice, ascending.
+	"""
+	position: Int!
+	"""
+	Kind.
+	"""
+	kind: InvoicingLineKind!
+	"""
+	The site it is for.
+	"""
+	siteId: ID
+	"""
+	The recurring service, on a recurring line.
+	"""
+	recurringServiceId: ID
+	"""
+	First day billed, on a recurring line.
+	"""
+	periodStart: String
+	"""
+	Last day billed, on a recurring line.
+	"""
+	periodEnd: String
+	"""
+	The product.
+	"""
+	productId: ID
+	"""
+	Text.
+	"""
+	description: String!
+	"""
+	Quantity in thousandths; null on a text line.
+	"""
+	quantityMilli: Int
+	"""
+	Unit price before tax; null on a text line.
+	"""
+	unitPriceMinor: Int
+	"""
+	Tax rate; null for none.
+	"""
+	taxRateId: ID
+	"""
+	The rate's basis points as applied.
+	"""
+	taxBasisPoints: Int
+	"""
+	Quantity times price, rounded per line.
+	"""
+	subtotalMinor: Int!
+	"""
+	Tax on this line, rounded per line.
+	"""
+	taxMinor: Int!
+	"""
+	Subtotal plus tax.
+	"""
+	totalMinor: Int!
+	"""
+	A person edited this recurring line, so it no longer follows its
+	service.
+	"""
+	handEdited: Boolean!
+	"""
+	The task it bills; not used yet.
+	"""
+	taskId: ID
+}
+
+"""
+A page of invoices, newest issue date first.
+"""
+type InvoicingInvoicePage {
+	"""
+	The invoices.
+	"""
+	items: [InvoicingInvoice!]!
+	"""
+	Pass as `after` for the next page; null on the last.
+	"""
+	nextCursor: String
+}
+
+"""
+Where an invoice is in its life. Step 2 makes only drafts.
+"""
+enum InvoicingInvoiceStatus {
+	"""
+	Editable.
+	"""
+	DRAFT
+	"""
+	Numbered and frozen.
+	"""
+	APPROVED
+	"""
+	Sent to the customer.
+	"""
+	SENT
+	"""
+	Partly paid.
+	"""
+	PART_PAID
+	"""
+	Paid.
+	"""
+	PAID
+	"""
+	Cancelled.
+	"""
+	VOID
+}
+
+"""
+What a line is.
+"""
+enum InvoicingLineKind {
+	"""
+	From a recurring service; only the drafting adds these.
+	"""
+	RECURRING
+	"""
+	A product.
+	"""
+	PRODUCT
+	"""
+	Labour.
+	"""
+	LABOUR
+	"""
+	Text without amounts.
+	"""
+	TEXT
+}
+
+"""
 A member's invoicing access.
 """
 type InvoicingMemberAccess {
@@ -14425,6 +14897,10 @@ enum InvoicingPriceSource {
 	Typed on the line.
 	"""
 	LINE
+	"""
+	Set on the recurring service the line bills.
+	"""
+	RECURRING_SERVICE
 	"""
 	The customer's own price.
 	"""
@@ -14527,6 +15003,82 @@ type InvoicingProductPage {
 	Pass as `after` for the next page; null on the last.
 	"""
 	nextCursor: String
+}
+
+"""
+Something a customer pays for on a schedule.
+"""
+type InvoicingRecurringService {
+	"""
+	Id.
+	"""
+	id: ID!
+	"""
+	The customer.
+	"""
+	customerId: ID!
+	"""
+	The site it is for; null for the customer as a whole.
+	"""
+	siteId: ID
+	"""
+	The product billed.
+	"""
+	productId: ID!
+	"""
+	The line's text; null uses the product's name.
+	"""
+	description: String
+	"""
+	Quantity in thousandths.
+	"""
+	quantityMilli: Int!
+	"""
+	A price set on the service; null uses the customer's or product's.
+	"""
+	priceOverrideMinor: Int
+	"""
+	1, 3 or 12.
+	"""
+	intervalMonths: Int!
+	"""
+	Bills at the start of each period instead of its end.
+	"""
+	billInAdvance: Boolean!
+	"""
+	First billing date; a mid-month start counts from the next 1st.
+	"""
+	startDate: String!
+	"""
+	Last day of service; null while it continues.
+	"""
+	endDate: String
+	"""
+	Active or paused.
+	"""
+	status: InvoicingRecurringStatus!
+	"""
+	Created.
+	"""
+	createdAt: DateTime!
+	"""
+	Last change.
+	"""
+	updatedAt: DateTime!
+}
+
+"""
+Whether a recurring service bills.
+"""
+enum InvoicingRecurringStatus {
+	"""
+	Bills on schedule.
+	"""
+	ACTIVE
+	"""
+	Kept but not billed.
+	"""
+	PAUSED
 }
 
 """
@@ -17560,6 +18112,50 @@ input UpdateInvoicingCustomerInput {
 }
 
 """
+A change to a draft's header. A monthly draft changes only its due date.
+"""
+input UpdateInvoicingInvoiceHeaderInput {
+	"""
+	The site; null bills the customer as a whole.
+	"""
+	siteId: ID = null
+	"""
+	Issue date.
+	"""
+	issueDate: String
+	"""
+	Due date.
+	"""
+	dueDate: String
+}
+
+"""
+A change to a line; changing a recurring line marks it hand-edited.
+"""
+input UpdateInvoicingInvoiceLineInput {
+	"""
+	Text.
+	"""
+	description: String
+	"""
+	Quantity in thousandths.
+	"""
+	quantityMilli: Int
+	"""
+	Unit price; null resolves it again.
+	"""
+	unitPriceMinor: Int = null
+	"""
+	Tax rate; null uses the product's, else the team's default.
+	"""
+	taxRateId: ID = null
+	"""
+	Site label.
+	"""
+	siteId: ID = null
+}
+
+"""
 A change to a product. Archiving has its own mutation.
 """
 input UpdateInvoicingProductInput {
@@ -17607,6 +18203,48 @@ input UpdateInvoicingProductInput {
 	Serial numbers.
 	"""
 	serialised: Boolean
+}
+
+"""
+A change to a recurring service; the open draft follows it.
+"""
+input UpdateInvoicingRecurringServiceInput {
+	"""
+	The site; null for the customer as a whole.
+	"""
+	siteId: ID = null
+	"""
+	The line's text; null uses the product's name.
+	"""
+	description: String = null
+	"""
+	Quantity in thousandths.
+	"""
+	quantityMilli: Int
+	"""
+	A price for this service; null uses the customer's or product's.
+	"""
+	priceOverrideMinor: Int = null
+	"""
+	1, 3 or 12.
+	"""
+	intervalMonths: Int
+	"""
+	Bill in advance.
+	"""
+	billInAdvance: Boolean
+	"""
+	First billing date.
+	"""
+	startDate: String
+	"""
+	Last day of service; null continues it. Its final period still bills.
+	"""
+	endDate: String = null
+	"""
+	Active or paused.
+	"""
+	status: InvoicingRecurringStatus
 }
 
 """

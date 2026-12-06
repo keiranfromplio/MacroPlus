@@ -355,6 +355,192 @@ impl InvoicingRepository for FakeRepo {
     }
 }
 
+/// Step-1 tests never reach invoices; every invoice call is refused.
+struct NoInvoices;
+
+fn no_invoices<T>() -> Result<T, InvoicingError> {
+    Err(InvoicingError::Unavailable)
+}
+
+impl crate::domain::invoice_ports::InvoiceStore for NoInvoices {
+    async fn lock_customer(
+        &mut self,
+        _: Uuid,
+        _: Uuid,
+    ) -> Result<Option<Customer>, InvoicingError> {
+        no_invoices()
+    }
+    async fn customer_services(
+        &mut self,
+        _: Uuid,
+        _: Uuid,
+        _: i64,
+    ) -> Result<Vec<crate::domain::models::RecurringService>, InvoicingError> {
+        no_invoices()
+    }
+    async fn insert_service(
+        &mut self,
+        _: &crate::domain::models::RecurringService,
+    ) -> Result<(), InvoicingError> {
+        no_invoices()
+    }
+    async fn update_service(
+        &mut self,
+        _: &crate::domain::models::RecurringService,
+    ) -> Result<(), InvoicingError> {
+        no_invoices()
+    }
+    async fn delete_service(&mut self, _: Uuid, _: Uuid) -> Result<(), InvoicingError> {
+        no_invoices()
+    }
+    async fn products(&mut self, _: Uuid, _: &[Uuid]) -> Result<Vec<Product>, InvoicingError> {
+        no_invoices()
+    }
+    async fn customer_prices(
+        &mut self,
+        _: Uuid,
+        _: Uuid,
+        _: &[Uuid],
+    ) -> Result<Vec<CustomerPrice>, InvoicingError> {
+        no_invoices()
+    }
+    async fn site(&mut self, _: Uuid, _: Uuid) -> Result<Option<CustomerSite>, InvoicingError> {
+        no_invoices()
+    }
+    async fn lock_invoice(
+        &mut self,
+        _: Uuid,
+        _: Uuid,
+    ) -> Result<Option<crate::domain::models::Invoice>, InvoicingError> {
+        no_invoices()
+    }
+    async fn lock_open_drafts(
+        &mut self,
+        _: Uuid,
+        _: Uuid,
+        _: chrono::NaiveDate,
+    ) -> Result<Vec<crate::domain::models::Invoice>, InvoicingError> {
+        no_invoices()
+    }
+    async fn lines(
+        &mut self,
+        _: Uuid,
+        _: Uuid,
+        _: i64,
+    ) -> Result<Vec<crate::domain::models::InvoiceLine>, InvoicingError> {
+        no_invoices()
+    }
+    async fn billed_periods(
+        &mut self,
+        _: Uuid,
+        _: &[Uuid],
+        _: &[chrono::NaiveDate],
+    ) -> Result<Vec<crate::domain::invoice_ports::BilledPeriod>, InvoicingError> {
+        no_invoices()
+    }
+    async fn insert_invoice(
+        &mut self,
+        _: &crate::domain::models::Invoice,
+        _: &[crate::domain::models::InvoiceLine],
+    ) -> Result<(), InvoicingError> {
+        no_invoices()
+    }
+    async fn save_invoice(
+        &mut self,
+        _: i64,
+        _: &crate::domain::models::Invoice,
+        _: &[crate::domain::models::InvoiceLine],
+        _: &[crate::domain::models::InvoiceLine],
+    ) -> Result<(), InvoicingError> {
+        no_invoices()
+    }
+    async fn delete_invoice(&mut self, _: Uuid, _: Uuid) -> Result<(), InvoicingError> {
+        no_invoices()
+    }
+    async fn insert_event(
+        &mut self,
+        _: &crate::domain::models::InvoiceEvent,
+    ) -> Result<(), InvoicingError> {
+        no_invoices()
+    }
+    async fn commit(self) -> Result<(), InvoicingError> {
+        no_invoices()
+    }
+}
+
+impl InvoiceRepository for FakeRepo {
+    type Store = NoInvoices;
+
+    async fn begin(&self) -> Result<NoInvoices, InvoicingError> {
+        no_invoices()
+    }
+    async fn invoices(
+        &self,
+        _: Uuid,
+        _: &crate::domain::models::InvoiceQuery,
+    ) -> Result<crate::domain::models::InvoicePage, InvoicingError> {
+        no_invoices()
+    }
+    async fn invoice(
+        &self,
+        _: Uuid,
+        _: Uuid,
+    ) -> Result<Option<crate::domain::models::Invoice>, InvoicingError> {
+        no_invoices()
+    }
+    async fn open_draft(
+        &self,
+        _: Uuid,
+        _: Uuid,
+        _: Option<Uuid>,
+        _: chrono::NaiveDate,
+    ) -> Result<Option<crate::domain::models::Invoice>, InvoicingError> {
+        no_invoices()
+    }
+    async fn invoice_lines(
+        &self,
+        _: Uuid,
+        _: Uuid,
+        _: i64,
+    ) -> Result<Vec<crate::domain::models::InvoiceLine>, InvoicingError> {
+        no_invoices()
+    }
+    async fn invoice_events(
+        &self,
+        _: Uuid,
+        _: Uuid,
+        _: i64,
+    ) -> Result<Vec<crate::domain::models::InvoiceEvent>, InvoicingError> {
+        no_invoices()
+    }
+    async fn recurring_services(
+        &self,
+        _: Uuid,
+        _: Uuid,
+        _: i64,
+    ) -> Result<Vec<crate::domain::models::RecurringService>, InvoicingError> {
+        no_invoices()
+    }
+    async fn recurring_service(
+        &self,
+        _: Uuid,
+        _: Uuid,
+    ) -> Result<Option<crate::domain::models::RecurringService>, InvoicingError> {
+        no_invoices()
+    }
+    async fn drafting_teams(&self, _: Option<Uuid>, _: i64) -> Result<Vec<Uuid>, InvoicingError> {
+        no_invoices()
+    }
+    async fn drafting_customers(
+        &self,
+        _: Uuid,
+        _: Option<Uuid>,
+        _: i64,
+    ) -> Result<Vec<Uuid>, InvoicingError> {
+        no_invoices()
+    }
+}
+
 struct Rollout(bool);
 
 #[async_trait::async_trait]
@@ -679,7 +865,10 @@ async fn only_an_admin_deletes_a_billing_profile_and_the_company_can_set_up_agai
         Err(InvoicingError::AdminRequired)
     ));
 
-    service.delete_customer(&admin(), customer.id).await.unwrap();
+    service
+        .delete_customer(&admin(), customer.id)
+        .await
+        .unwrap();
     assert_eq!(
         service.company_customer(&admin(), &company).await.unwrap(),
         None

@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE invoicing_invoices SET\n                   subtotal_minor = $4, tax_minor = $5, total_minor = $6, row_version = $7,\n                   updated_at = $8, site_id = $9, issue_date = $10, due_date = $11\n               WHERE id = $1 AND team_id = $2 AND row_version = $3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Timestamptz",
+        "Uuid",
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "bcb36865efc51c993f6f4906648409a708ee87ac4937813b6916d0eefc75e8e7"
+}

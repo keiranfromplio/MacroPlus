@@ -5,22 +5,31 @@ publish = false
 version = "0.1.0"
 
 [features]
-default = ["outbound"]
-# Postgres repositories and the PostHog rollout adapter.
-outbound = ["dep:feature_flags", "dep:sqlx"]
+default = ["inbound", "outbound"]
+# Postgres repositories, the PostHog rollout adapter and the SQS drafting
+# queue.
+outbound = ["dep:aws-sdk-sqs", "dep:feature_flags", "dep:sqlx"]
+# The drafting queue worker.
+inbound = ["dep:tokio", "dep:tokio-util"]
 
 [dependencies]
 async-trait = { workspace = true }
+aws-sdk-sqs = { workspace = true, optional = true }
 chrono = { workspace = true }
 chrono-tz = { workspace = true }
 email_validator = { path = "../email_validator" }
 entity_access = { path = "../entity_access", default-features = false, features = ["ports"] }
 feature_flags = { path = "../feature_flags", optional = true }
 macro_user_id = { path = "../macro_user_id" }
+nom = { workspace = true }
 rootcause = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
 sqlx = { workspace = true, optional = true }
 strum = { workspace = true }
 thiserror = { workspace = true }
+tokio = { workspace = true, optional = true, features = ["macros", "time"] }
+tokio-util = { workspace = true, optional = true }
 tracing = { workspace = true }
 uuid = { workspace = true, features = ["v7"] }
 workspace-hack = { version = "0.1", path = "../workspace-hack" }

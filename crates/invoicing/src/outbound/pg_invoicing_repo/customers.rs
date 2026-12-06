@@ -4,7 +4,7 @@
 use std::str::FromStr;
 
 use chrono::{DateTime, Utc};
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use super::{Violation, corrupt, storage, violation};
@@ -400,7 +400,8 @@ pub(super) async fn update_site(
     Ok(row.into())
 }
 
-/// The customer's sites and own prices go with it (`ON DELETE CASCADE`).
+/// The customer's sites, own prices and recurring services go with it
+/// (`ON DELETE CASCADE`); a customer with invoices is a conflict.
 #[tracing::instrument(name = "invoicing.db.delete_customer", skip_all, fields(team_id = %team_id, customer_id = %id), err)]
 pub(super) async fn delete_customer(
     pool: &PgPool,
@@ -414,7 +415,12 @@ pub(super) async fn delete_customer(
     )
     .execute(pool)
     .await
-    .map_err(storage)?;
+    .map_err(|error| match violation(&error) {
+        Some(Violation::ForeignKey) => {
+            InvoicingError::Conflict("this customer has invoices; set it inactive instead".into())
+        }
+        _ => storage(error),
+    })?;
     if deleted.rows_affected() == 0 {
         return Err(InvoicingError::NotFound("customer"));
     }
@@ -434,7 +440,12 @@ pub(super) async fn delete_site(
     )
     .execute(pool)
     .await
-    .map_err(storage)?;
+    .map_err(|error| match violation(&error) {
+        Some(Violation::ForeignKey) => {
+            InvoicingError::Conflict("this site is on invoices or recurring services".into())
+        }
+        _ => storage(error),
+    })?;
     if deleted.rows_affected() == 0 {
         return Err(InvoicingError::NotFound("site"));
     }
@@ -530,4 +541,72 @@ pub(super) async fn remove_customer_price(
     .await
     .map_err(storage)?;
     Ok(deleted.rows_affected() > 0)
+}
+
+/// Lock a customer for a drafting change.
+#[tracing::instrument(name = "invoicing.db.lock_customer", skip_all, fields(team_id = %team_id, customer_id = %id), err)]
+pub(super) async fn lock_customer(
+    conn: &mut PgConnection,
+    team_id: Uuid,
+    id: Uuid,
+) -> Result<Option<Customer>, InvoicingError> {
+    sqlx::query_as!(
+        CustomerRow,
+        r#"SELECT id, team_id, company_id, billing_email_to, billing_email_cc, billing_address,
+                  tax_number, due_day, invoice_per_site, status, xero_contact_id, created_at,
+                  updated_at
+           FROM invoicing_customers
+           WHERE id = $1 AND team_id = $2
+           FOR UPDATE"#,
+        id,
+        team_id,
+    )
+    .fetch_optional(conn)
+    .await
+    .map_err(storage)?
+    .map(Customer::try_from)
+    .transpose()
+}
+
+#[tracing::instrument(name = "invoicing.db.site", skip_all, fields(team_id = %team_id, site_id = %id), err)]
+pub(super) async fn site(
+    conn: &mut PgConnection,
+    team_id: Uuid,
+    id: Uuid,
+) -> Result<Option<CustomerSite>, InvoicingError> {
+    let row = sqlx::query_as!(
+        SiteRow,
+        r#"SELECT id, team_id, customer_id, name, address, billing_email_to, billing_email_cc,
+                  updated_at
+           FROM invoicing_customer_sites
+           WHERE id = $1 AND team_id = $2"#,
+        id,
+        team_id,
+    )
+    .fetch_optional(conn)
+    .await
+    .map_err(storage)?;
+    Ok(row.map(CustomerSite::from))
+}
+
+/// A customer's own prices for `product_ids`, inside a transaction.
+#[tracing::instrument(name = "invoicing.db.customer_prices_for", skip_all, fields(team_id = %team_id, customer_id = %customer_id, count = product_ids.len()), err)]
+pub(super) async fn customer_prices_for(
+    conn: &mut PgConnection,
+    team_id: Uuid,
+    customer_id: Uuid,
+    product_ids: &[Uuid],
+) -> Result<Vec<CustomerPrice>, InvoicingError> {
+    sqlx::query_as!(
+        CustomerPrice,
+        r#"SELECT team_id, customer_id, product_id, price_minor, updated_at
+           FROM invoicing_customer_prices
+           WHERE customer_id = $1 AND product_id = ANY($2) AND team_id = $3"#,
+        customer_id,
+        product_ids,
+        team_id,
+    )
+    .fetch_all(conn)
+    .await
+    .map_err(storage)
 }

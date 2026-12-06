@@ -15,6 +15,8 @@ use uuid::Uuid;
 
 use crate::domain::{
     auth::{CompanyReceipt, InvoicingTeamReceipt},
+    invoice_ports::InvoiceRepository,
+    invoices::InvoiceService,
     models::{
         Customer, CustomerPage, CustomerPatch, CustomerPrice, CustomerQuery, CustomerSite,
         InvoicingError, InvoicingSettings, MAX_CUSTOMER_PRICES, MAX_SITES, MAX_TAX_RATES,
@@ -39,10 +41,11 @@ pub struct ViewerAccess {
     pub is_admin: bool,
 }
 
-/// The invoicing use cases. Object safe (`async_trait`) so the GraphQL
-/// adapter holds it as `Arc<dyn InvoicingService>`.
+/// The invoicing use cases, with the invoice ones of [`InvoiceService`].
+/// Object safe (`async_trait`) so the GraphQL adapter holds it as
+/// `Arc<dyn InvoicingService>`.
 #[async_trait::async_trait]
-pub trait InvoicingService: Send + Sync {
+pub trait InvoicingService: InvoiceService {
     /// What the caller may do; never fails on rollout or access.
     async fn viewer_access(
         &self,
@@ -258,7 +261,7 @@ pub trait InvoicingService: Send + Sync {
 /// [`InvoicingService`] over a repository, the rollout gate and the teams
 /// domain's writer of the member switch.
 pub struct InvoicingServiceImpl<R> {
-    repo: R,
+    pub(crate) repo: R,
     rollout: Arc<dyn InvoicingRollout>,
     access_writer: Arc<dyn MemberAccessWriter>,
 }
@@ -278,7 +281,7 @@ impl<R: InvoicingRepository> InvoicingServiceImpl<R> {
     }
 
     /// Admit a person with invoicing access to whom invoicing is rolled out.
-    async fn admit(&self, team: &InvoicingTeamReceipt) -> Result<(), InvoicingError> {
+    pub(crate) async fn admit(&self, team: &InvoicingTeamReceipt) -> Result<(), InvoicingError> {
         record_team(team.team_id());
         let user = team.member().ok_or(InvoicingError::AccessDenied)?;
         if !self.rollout.enabled_for(user).await {
@@ -317,14 +320,22 @@ impl<R: InvoicingRepository> InvoicingServiceImpl<R> {
             .ok_or(InvoicingError::NotFound("tax rate"))
     }
 
-    async fn require_customer(&self, team_id: Uuid, id: Uuid) -> Result<Customer, InvoicingError> {
+    pub(crate) async fn require_customer(
+        &self,
+        team_id: Uuid,
+        id: Uuid,
+    ) -> Result<Customer, InvoicingError> {
         self.repo
             .customer(team_id, id)
             .await?
             .ok_or(InvoicingError::NotFound("customer"))
     }
 
-    async fn require_product(&self, team_id: Uuid, id: Uuid) -> Result<Product, InvoicingError> {
+    pub(crate) async fn require_product(
+        &self,
+        team_id: Uuid,
+        id: Uuid,
+    ) -> Result<Product, InvoicingError> {
         self.repo
             .product(team_id, id)
             .await?
@@ -346,7 +357,7 @@ fn record_count(count: usize) {
 }
 
 #[async_trait::async_trait]
-impl<R: InvoicingRepository> InvoicingService for InvoicingServiceImpl<R> {
+impl<R: InvoicingRepository + InvoiceRepository> InvoicingService for InvoicingServiceImpl<R> {
     #[tracing::instrument(name = "invoicing.viewer_access", skip_all, fields(team_id = tracing::field::Empty), err)]
     async fn viewer_access(
         &self,
@@ -796,6 +807,7 @@ impl<R: InvoicingRepository> InvoicingService for InvoicingServiceImpl<R> {
         };
         let resolved = resolve_unit_price(PriceLevels {
             line: line_price,
+            recurring_service: None,
             customer_price,
             product_default: product.default_price_minor,
         });

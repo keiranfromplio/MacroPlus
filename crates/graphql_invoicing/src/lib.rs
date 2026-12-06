@@ -1,12 +1,15 @@
 //! Typed GraphQL inbound adapter for invoicing: the viewer's team settings,
 //! member access, tax rates, product catalogue, customers' billing profiles
-//! with their sites and own prices, and price resolution, with the mutations
-//! that change them. Policy lives in the `invoicing` domain service; this
+//! with their sites and own prices, price resolution, recurring services and
+//! draft invoices, with the mutations that change them. Policy lives in the `invoicing` domain service; this
 //! crate mints receipts, maps types and maps errors.
 #![deny(missing_docs)]
 
 mod context;
 mod inputs;
+mod invoice_inputs;
+mod invoice_mutation;
+mod invoice_objects;
 mod mutation;
 mod objects;
 mod query;
@@ -20,7 +23,18 @@ pub use inputs::{
     CreateInvoicingTaxRateInput, UpdateInvoicingCustomerInput, UpdateInvoicingProductInput,
     UpdateInvoicingSettingsInput, UpdateInvoicingSiteInput, UpdateInvoicingTaxRateInput,
 };
-pub use mutation::InvoicingMutationRoot;
+pub use invoice_inputs::{
+    AddInvoicingInvoiceLineInput, CreateInvoicingOneOffInvoiceInput,
+    CreateInvoicingRecurringServiceInput, UpdateInvoicingInvoiceHeaderInput,
+    UpdateInvoicingInvoiceLineInput, UpdateInvoicingRecurringServiceInput,
+};
+pub use invoice_mutation::InvoiceMutations;
+pub use invoice_objects::{
+    GraphqlInvoicingInvoice, GraphqlInvoicingInvoiceEvent, GraphqlInvoicingInvoiceEventKind,
+    GraphqlInvoicingInvoiceLine, GraphqlInvoicingInvoicePage, GraphqlInvoicingInvoiceStatus,
+    GraphqlInvoicingLineKind, GraphqlInvoicingRecurringService, GraphqlInvoicingRecurringStatus,
+};
+pub use mutation::{CatalogueMutations, InvoicingMutationRoot};
 pub use objects::{
     GraphqlInvoicing, GraphqlInvoicingAccess, GraphqlInvoicingCustomer,
     GraphqlInvoicingCustomerPage, GraphqlInvoicingCustomerPrice, GraphqlInvoicingCustomerStatus,

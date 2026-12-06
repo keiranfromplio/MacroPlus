@@ -1,0 +1,113 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, team_id, customer_id, site_id, status, one_off, issue_date,\n                          due_date, currency, subtotal_minor, tax_minor, total_minor,\n                          row_version, created_at, updated_at\n                   FROM invoicing_invoices\n                   WHERE customer_id = $1 AND team_id = $2\n                     AND ($3::text IS NULL OR status = $3)\n                     AND issue_date >= COALESCE($4::date, '-infinity')\n                     AND issue_date <= COALESCE($5::date, 'infinity')\n                     AND (issue_date, id) < (COALESCE($6::date, 'infinity'),\n                                             COALESCE($7::uuid, 'ffffffff-ffff-ffff-ffff-ffffffffffff'))\n                   ORDER BY issue_date DESC, id DESC\n                   LIMIT $8",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "team_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "customer_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "site_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 4,
+        "name": "status",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "one_off",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 6,
+        "name": "issue_date",
+        "type_info": "Date"
+      },
+      {
+        "ordinal": 7,
+        "name": "due_date",
+        "type_info": "Date"
+      },
+      {
+        "ordinal": 8,
+        "name": "currency",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 9,
+        "name": "subtotal_minor",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 10,
+        "name": "tax_minor",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 11,
+        "name": "total_minor",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 12,
+        "name": "row_version",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 13,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 14,
+        "name": "updated_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Date",
+        "Date",
+        "Date",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "78ee7473a9454a5f3897401835aeafd3f37496edd3cf0433f32480a394978227"
+}

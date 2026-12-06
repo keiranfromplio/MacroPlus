@@ -161,7 +161,7 @@ impl<
             NotificationInboxMutationRoot::<E>::default(),
             SavedViewMutationRoot,
             graphql_passwords::PasswordsMutationRoot,
-            graphql_invoicing::InvoicingMutationRoot,
+            graphql_invoicing::InvoicingMutationRoot::default(),
         )
     }
 }

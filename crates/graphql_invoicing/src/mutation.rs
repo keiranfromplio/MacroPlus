@@ -1,10 +1,12 @@
 //! Invoicing mutations delegating to the domain service. Each returns the
 //! changed record with its id, so a normalized cache updates without
-//! refetching; deletes return the deleted id.
+//! refetching; deletes return the deleted id. Step 1's settings, catalogue
+//! and customers are here; recurring services and drafts are in
+//! [`crate::invoice_mutation`].
 
 use std::sync::Arc;
 
-use async_graphql::{Context, ID, Object};
+use async_graphql::{Context, ID, MergedObject, Object};
 use graphql_common::parse_id;
 
 use crate::{
@@ -16,14 +18,19 @@ use crate::{
     UpdateInvoicingTaxRateInput,
     context::{self, team},
     graphql_error,
+    invoice_mutation::InvoiceMutations,
 };
 
 /// Root invoicing mutations composed into the complete schema.
+#[derive(MergedObject, Default)]
+pub struct InvoicingMutationRoot(CatalogueMutations, InvoiceMutations);
+
+/// Settings, access, catalogue and customer mutations.
 #[derive(Default)]
-pub struct InvoicingMutationRoot;
+pub struct CatalogueMutations;
 
 #[Object]
-impl InvoicingMutationRoot {
+impl CatalogueMutations {
     /// Change the team's invoicing settings. Team admin or owner.
     #[tracing::instrument(skip_all, err(Debug))]
     async fn update_invoicing_settings(

@@ -315,6 +315,16 @@ pub const QUEUES: &[Queue] = &[
         )],
     },
     Queue {
+        // The daily invoice drafting job: sweep tick plus its per-team and
+        // per-customer fan-out. No EventBridge locally; send
+        // `{"operation":"sweep"}` to the queue to run a day's drafting.
+        name: macro_queues::InvoicingDraftingQueue::LOCAL,
+        bindings: &[(
+            macro_queues::InvoicingDraftingQueue::OVERRIDE_ENV_VAR_NAME,
+            Url,
+        )],
+    },
+    Queue {
         // calendar_service's backfill queue, consumed by its always-on backfill
         // workers (which tight-loop on receive errors if the queue is absent).
         // Bound through the queue's own override var in URL form so the service

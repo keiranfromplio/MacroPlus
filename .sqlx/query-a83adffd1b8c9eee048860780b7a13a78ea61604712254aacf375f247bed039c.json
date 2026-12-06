@@ -1,0 +1,120 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, team_id, invoice_id, position, kind, site_id, recurring_service_id,\n                  period_start, period_end, product_id, description,\n                  (quantity * 1000)::bigint AS quantity_thousandths, unit_price_minor,\n                  tax_rate_id, tax_basis_points, hand_edited, task_id\n           FROM invoicing_invoice_lines\n           WHERE invoice_id = $1 AND team_id = $2\n           ORDER BY position, id\n           LIMIT $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "team_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "invoice_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "position",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 4,
+        "name": "kind",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "site_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 6,
+        "name": "recurring_service_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 7,
+        "name": "period_start",
+        "type_info": "Date"
+      },
+      {
+        "ordinal": 8,
+        "name": "period_end",
+        "type_info": "Date"
+      },
+      {
+        "ordinal": 9,
+        "name": "product_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 10,
+        "name": "description",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 11,
+        "name": "quantity_thousandths",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 12,
+        "name": "unit_price_minor",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 13,
+        "name": "tax_rate_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 14,
+        "name": "tax_basis_points",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 15,
+        "name": "hand_edited",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 16,
+        "name": "task_id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      null,
+      true,
+      true,
+      true,
+      false,
+      true
+    ]
+  },
+  "hash": "a83adffd1b8c9eee048860780b7a13a78ea61604712254aacf375f247bed039c"
+}

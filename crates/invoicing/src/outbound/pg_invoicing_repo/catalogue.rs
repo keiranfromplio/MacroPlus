@@ -3,7 +3,7 @@
 use std::str::FromStr;
 
 use chrono::{DateTime, Utc};
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use super::{Violation, corrupt, storage, violation};
@@ -475,9 +475,40 @@ pub(super) async fn delete_product(
     )
     .execute(pool)
     .await
-    .map_err(storage)?;
+    .map_err(|error| match violation(&error) {
+        // On an invoice line or a recurring service: history keeps it.
+        Some(Violation::ForeignKey) => InvoicingError::Conflict(
+            "this product is on invoices or recurring services; archive it instead".into(),
+        ),
+        _ => storage(error),
+    })?;
     if deleted.rows_affected() == 0 {
         return Err(InvoicingError::NotFound("product"));
     }
     Ok(())
+}
+
+/// The team's products among `ids`, inside a transaction.
+#[tracing::instrument(name = "invoicing.db.products_by_ids", skip_all, fields(team_id = %team_id, count = ids.len()), err)]
+pub(super) async fn products_by_ids(
+    conn: &mut PgConnection,
+    team_id: Uuid,
+    ids: &[Uuid],
+) -> Result<Vec<Product>, InvoicingError> {
+    sqlx::query_as!(
+        ProductRow,
+        r#"SELECT id, team_id, kind, sku, name, unit, default_price_minor, cost_minor,
+                  tax_rate_id, default_interval_months, default_bill_in_advance, stock_tracked,
+                  serialised, xero_account_code, xero_item_code, archived_at, updated_at
+           FROM invoicing_products
+           WHERE id = ANY($1) AND team_id = $2"#,
+        ids,
+        team_id,
+    )
+    .fetch_all(conn)
+    .await
+    .map_err(storage)?
+    .into_iter()
+    .map(Product::try_from)
+    .collect()
 }
