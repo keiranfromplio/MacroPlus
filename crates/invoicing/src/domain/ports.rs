@@ -18,6 +18,24 @@ pub trait InvoicingRollout: Send + Sync {
     async fn enabled_for(&self, user_id: &MacroUserIdStr<'_>) -> bool;
 }
 
+/// Writes a member's invoicing switch. `team_user` belongs to the teams
+/// domain, which writes it the way it writes `crm_access`.
+/// `async_trait` so the service can hold it as `Arc<dyn MemberAccessWriter>`.
+#[async_trait::async_trait]
+pub trait MemberAccessWriter: Send + Sync {
+    /// Set `member`'s switch. Under the membership lock, refuses an `actor`
+    /// who is not an admin or owner ([`InvoicingError::AdminRequired`]), a
+    /// `member` not in the team ([`InvoicingError::NotFound`]), and turning
+    /// an admin or owner off ([`InvoicingError::Invalid`]).
+    async fn set_invoicing_access(
+        &self,
+        team_id: Uuid,
+        actor: &MacroUserIdStr<'_>,
+        member: &str,
+        enabled: bool,
+    ) -> Result<(), InvoicingError>;
+}
+
 /// A change computed from a row's current state, inside the repository's
 /// transaction that holds the row.
 pub trait Apply<T>: FnOnce(T) -> Result<T, InvoicingError> + Send {}
@@ -43,12 +61,11 @@ pub trait InvoicingRepository: Send + Sync + 'static {
         team_id: Uuid,
     ) -> impl Future<Output = Result<Vec<MemberAccess>, InvoicingError>> + Send;
 
-    /// Set a member's switch; `None` when they are not in the team.
-    fn set_member_access(
+    /// One member's access; `None` when they are not in the team.
+    fn member(
         &self,
         team_id: Uuid,
         user_id: &str,
-        enabled: bool,
     ) -> impl Future<Output = Result<Option<MemberAccess>, InvoicingError>> + Send;
 
     /// The team's saved settings; `None` before anyone saved them.
@@ -169,6 +186,13 @@ pub trait InvoicingRepository: Send + Sync + 'static {
         id: Uuid,
         apply: impl Apply<Customer>,
     ) -> impl Future<Output = Result<Customer, InvoicingError>> + Send;
+
+    /// Delete a billing profile with its sites and own prices.
+    fn delete_customer(
+        &self,
+        team_id: Uuid,
+        id: Uuid,
+    ) -> impl Future<Output = Result<(), InvoicingError>> + Send;
 
     /// A customer's sites by name, at most `limit`.
     fn sites(

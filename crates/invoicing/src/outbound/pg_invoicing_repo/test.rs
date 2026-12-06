@@ -114,17 +114,23 @@ async fn member_access_lets_admins_in_and_members_by_switch(pool: PgPool) {
     assert!(repo.member_has_access(team, ADMIN).await.unwrap());
     assert!(!repo.member_has_access(team, MEMBER).await.unwrap());
 
-    let changed = repo
-        .set_member_access(team, MEMBER, true)
-        .await
-        .unwrap()
-        .unwrap();
-    assert!(changed.invoicing_access);
+    // crates/teams writes the switch.
+    sqlx::query!(
+        "UPDATE team_user SET invoicing_access = true WHERE team_id = $1 AND user_id = $2",
+        team,
+        MEMBER,
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    let changed = repo.member(team, MEMBER).await.unwrap().unwrap();
+    assert!(changed.invoicing_access && !changed.is_admin);
+    assert!(repo.member(team, ADMIN).await.unwrap().unwrap().is_admin);
     assert!(repo.member_has_access(team, MEMBER).await.unwrap());
     // The switch is per team.
     assert!(!repo.member_has_access(other, MEMBER).await.unwrap());
     assert!(
-        repo.set_member_access(team, "macro|nobody@example.com", true)
+        repo.member(team, "macro|nobody@example.com")
             .await
             .unwrap()
             .is_none()
@@ -155,12 +161,14 @@ async fn settings_are_created_on_first_save_and_reject_another_teams_rate(pool: 
                 currency: Some(Some("NZD".into())),
                 time_zone: Some(Some("Pacific/Auckland".into())),
                 enabled: Some(true),
+                sender_email: Some(Some("Billing@Example.com".into())),
                 ..SettingsPatch::default()
             })
         })
         .await
         .unwrap();
     assert!(saved.enabled);
+    assert_eq!(saved.sender_email.as_deref(), Some("billing@example.com"));
     assert_eq!(repo.settings(team).await.unwrap().unwrap(), saved);
 
     let refused = repo
@@ -478,4 +486,27 @@ async fn sites_and_prices_stay_in_their_team(pool: PgPool) {
             .await
             .unwrap()
     );
+
+    // Deleting the profile takes its sites and prices, and only in its team.
+    repo.set_customer_price(price(own.id, 800)).await.unwrap();
+    assert!(matches!(
+        repo.delete_customer(other, customer.id).await,
+        Err(InvoicingError::NotFound("customer"))
+    ));
+    repo.delete_customer(team, customer.id).await.unwrap();
+    assert!(repo.customer(team, customer.id).await.unwrap().is_none());
+    let left = sqlx::query_scalar!(
+        r#"SELECT (SELECT count(*) FROM invoicing_customer_sites WHERE customer_id = $1)
+                + (SELECT count(*) FROM invoicing_customer_prices WHERE customer_id = $1)
+           AS "left!""#,
+        customer.id,
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(left, 0);
+    assert!(matches!(
+        repo.delete_customer(team, customer.id).await,
+        Err(InvoicingError::NotFound("customer"))
+    ));
 }

@@ -1,4 +1,5 @@
 //! Policy for per-member CRM access, independent of mailbox contribution.
+//! Invoicing access (`team_user.invoicing_access`) follows the same policy.
 
 use super::model::TeamError;
 #[cfg(feature = "outbound")]
@@ -24,12 +25,14 @@ impl CrmAccessRollout for DisabledCrmAccessRollout {
 /// Validate roles read under the membership write lock. The repository holds
 /// that lock through the update so concurrent promotions cannot cause lockout.
 /// Only the repository calls it, so it exists only where the repository does.
+/// `access` names the switch in the refusal, such as "CRM access".
 #[cfg(feature = "outbound")]
 pub(crate) fn validate_change(
     actor: Option<TeamRole>,
     target: Option<TeamRole>,
     team_id: uuid::Uuid,
     enabled: bool,
+    access: &str,
 ) -> Result<(), TeamError> {
     if actor.is_none_or(|role| role < TeamRole::Admin) {
         return Err(TeamError::AccessError(
@@ -38,9 +41,9 @@ pub(crate) fn validate_change(
     }
     let target = target.ok_or(TeamError::TeamMemberNotFound(team_id))?;
     if !enabled && target != TeamRole::Member {
-        return Err(TeamError::BadRequest(
-            "admins and owners always retain CRM access".into(),
-        ));
+        return Err(TeamError::BadRequest(format!(
+            "admins and owners always retain {access}"
+        )));
     }
     Ok(())
 }

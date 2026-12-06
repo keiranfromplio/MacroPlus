@@ -1,0 +1,104 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO invoicing_customers (\n               id, team_id, company_id, billing_email_to, billing_email_cc, billing_address,\n               tax_number, due_day, invoice_per_site, status, xero_contact_id\n           )\n           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)\n           RETURNING id, team_id, company_id, billing_email_to, billing_email_cc,\n                     billing_address, tax_number, due_day, invoice_per_site, status,\n                     xero_contact_id, created_at, updated_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "team_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "company_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "billing_email_to",
+        "type_info": "TextArray"
+      },
+      {
+        "ordinal": 4,
+        "name": "billing_email_cc",
+        "type_info": "TextArray"
+      },
+      {
+        "ordinal": 5,
+        "name": "billing_address",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "tax_number",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "due_day",
+        "type_info": "Int2"
+      },
+      {
+        "ordinal": 8,
+        "name": "invoice_per_site",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 9,
+        "name": "status",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 10,
+        "name": "xero_contact_id",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 11,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 12,
+        "name": "updated_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "TextArray",
+        "TextArray",
+        "Text",
+        "Text",
+        "Int2",
+        "Bool",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "57a0e780a7316e65052d7e2757cea7c4e81ff21d6be0d6057667c09b98cc98c4"
+}

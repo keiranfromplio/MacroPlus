@@ -6,8 +6,10 @@ own prices. Design: `docs/design/customer-invoicing.md`.
 
 ## Scope
 
-- Owns: every `invoicing_*` table, `team_invoicing_settings` and
-  `team_user.invoicing_access`. GraphQL lives in `crates/graphql_invoicing`.
+- Owns: every `invoicing_*` table and `team_invoicing_settings`. GraphQL
+  lives in `crates/graphql_invoicing`.
+- Reads `team_user.invoicing_access`; `crates/teams` writes it, as it does
+  `crm_access`, through the `MemberAccessWriter` port (CS-27).
 - Not here: company names, contacts and merges → `crates/crm`.
 
 ## Gotchas

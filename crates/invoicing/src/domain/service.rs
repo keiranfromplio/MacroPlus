@@ -3,8 +3,9 @@
 //! Each call is admitted in the same order: the caller must be a person
 //! (not a bot or program), `enable-invoicing` must be on for them (fail
 //! closed), and they must have invoicing access (their member switch, or
-//! the admin or owner role, which always has it). Settings, tax rates and
-//! member access changes also need the admin or owner role. A call that
+//! the admin or owner role, which always has it). Settings, tax rates,
+//! member access changes and deleting a billing profile also need the admin
+//! or owner role. A call that
 //! names a CRM company must name one in the caller's team.
 
 use std::sync::Arc;
@@ -20,7 +21,7 @@ use crate::domain::{
         MemberAccess, NewCustomer, NewCustomerSite, NewProduct, NewTaxRate, Product, ProductPage,
         ProductPatch, ProductQuery, SettingsPatch, SitePatch, TaxRate, TaxRatePatch, record_team,
     },
-    ports::{InvoicingRepository, InvoicingRollout},
+    ports::{InvoicingRepository, InvoicingRollout, MemberAccessWriter},
     pricing::{PriceLevels, ResolvedPrice, resolve_unit_price},
 };
 
@@ -181,6 +182,14 @@ pub trait InvoicingService: Send + Sync {
         patch: CustomerPatch,
     ) -> Result<Customer, InvoicingError>;
 
+    /// Delete a billing profile with its sites and own prices, so the CRM
+    /// company is free to merge with one that has a profile. Admin.
+    async fn delete_customer(
+        &self,
+        team: &InvoicingTeamReceipt,
+        id: Uuid,
+    ) -> Result<(), InvoicingError>;
+
     /// A customer's sites by name.
     async fn sites(
         &self,
@@ -246,16 +255,26 @@ pub trait InvoicingService: Send + Sync {
     ) -> Result<ResolvedPrice, InvoicingError>;
 }
 
-/// [`InvoicingService`] over a repository and the rollout gate.
+/// [`InvoicingService`] over a repository, the rollout gate and the teams
+/// domain's writer of the member switch.
 pub struct InvoicingServiceImpl<R> {
     repo: R,
     rollout: Arc<dyn InvoicingRollout>,
+    access_writer: Arc<dyn MemberAccessWriter>,
 }
 
 impl<R: InvoicingRepository> InvoicingServiceImpl<R> {
     /// Compose the service.
-    pub fn new(repo: R, rollout: Arc<dyn InvoicingRollout>) -> Self {
-        Self { repo, rollout }
+    pub fn new(
+        repo: R,
+        rollout: Arc<dyn InvoicingRollout>,
+        access_writer: Arc<dyn MemberAccessWriter>,
+    ) -> Self {
+        Self {
+            repo,
+            rollout,
+            access_writer,
+        }
     }
 
     /// Admit a person with invoicing access to whom invoicing is rolled out.
@@ -402,8 +421,13 @@ impl<R: InvoicingRepository> InvoicingService for InvoicingServiceImpl<R> {
         enabled: bool,
     ) -> Result<MemberAccess, InvoicingError> {
         self.admit_admin(team).await?;
+        let actor = team.member().ok_or(InvoicingError::AccessDenied)?;
+        self.access_writer
+            .set_invoicing_access(team.team_id(), actor, user_id, enabled)
+            .await?;
+        // Read from the primary right after the write, so the reply shows it.
         self.repo
-            .set_member_access(team.team_id(), user_id, enabled)
+            .member(team.team_id(), user_id)
             .await?
             .ok_or(InvoicingError::NotFound("team member"))
     }
@@ -610,6 +634,16 @@ impl<R: InvoicingRepository> InvoicingService for InvoicingServiceImpl<R> {
                 customer.apply(patch)
             })
             .await
+    }
+
+    #[tracing::instrument(name = "invoicing.delete_customer", skip_all, fields(team_id = tracing::field::Empty, customer_id = %id), err)]
+    async fn delete_customer(
+        &self,
+        team: &InvoicingTeamReceipt,
+        id: Uuid,
+    ) -> Result<(), InvoicingError> {
+        self.admit_admin(team).await?;
+        self.repo.delete_customer(team.team_id(), id).await
     }
 
     #[tracing::instrument(name = "invoicing.sites", skip_all, fields(team_id = tracing::field::Empty, customer_id = %customer_id, count = tracing::field::Empty), err)]

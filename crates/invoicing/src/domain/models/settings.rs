@@ -77,6 +77,8 @@ pub struct InvoicingSettings {
     pub due_day: DueDay,
     /// The name invoice emails are sent as.
     pub sender_name: Option<String>,
+    /// The address invoice emails are sent from.
+    pub sender_email: Option<String>,
     /// The address customers reply to.
     pub reply_to: Option<String>,
     /// Text above an invoice's lines.
@@ -108,6 +110,7 @@ impl InvoicingSettings {
             next_number: 1,
             due_day: DueDay::DEFAULT,
             sender_name: None,
+            sender_email: None,
             reply_to: None,
             template_intro: None,
             template_footer: None,
@@ -158,8 +161,11 @@ impl InvoicingSettings {
         if let Some(sender_name) = patch.sender_name {
             self.sender_name = optional_short("sender name", sender_name)?;
         }
+        if let Some(sender_email) = patch.sender_email {
+            self.sender_email = email_address("sender address", sender_email)?;
+        }
         if let Some(reply_to) = patch.reply_to {
-            self.reply_to = reply_to_address(reply_to)?;
+            self.reply_to = email_address("reply-to address", reply_to)?;
         }
         if let Some(intro) = patch.template_intro {
             self.template_intro = optional_long("intro", intro)?;
@@ -205,17 +211,21 @@ fn number_prefix(value: &str) -> Result<String, InvoicingError> {
     required_name("number prefix", prefix)
 }
 
-fn reply_to_address(value: Option<String>) -> Result<Option<String>, InvoicingError> {
-    let Some(address) = optional_short("reply-to address", value)? else {
+/// An optional email address, stored lowercased.
+fn email_address(
+    field: &str,
+    value: Option<String>,
+) -> Result<Option<String>, InvoicingError> {
+    let Some(address) = optional_short(field, value)? else {
         return Ok(None);
     };
     let address = address.to_lowercase();
     if email_validator::is_valid_email(&address) {
         Ok(Some(address))
     } else {
-        Err(InvoicingError::Invalid(
-            "reply-to address is not a valid email address".into(),
-        ))
+        Err(InvoicingError::Invalid(format!(
+            "{field} is not a valid email address"
+        )))
     }
 }
 
@@ -239,6 +249,8 @@ pub struct SettingsPatch {
     pub due_day: Option<u8>,
     /// Sender name.
     pub sender_name: Option<Option<String>>,
+    /// Sender address.
+    pub sender_email: Option<Option<String>>,
     /// Reply-to address.
     pub reply_to: Option<Option<String>>,
     /// Template intro.

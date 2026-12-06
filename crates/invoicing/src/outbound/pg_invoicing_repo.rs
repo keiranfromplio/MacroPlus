@@ -78,13 +78,12 @@ impl InvoicingRepository for PgInvoicingRepository {
         access::member_access(&self.pool, team_id).await
     }
 
-    async fn set_member_access(
+    async fn member(
         &self,
         team_id: Uuid,
         user_id: &str,
-        enabled: bool,
     ) -> Result<Option<MemberAccess>, InvoicingError> {
-        access::set_member_access(&self.pool, team_id, user_id, enabled).await
+        access::member(&self.pool, team_id, user_id).await
     }
 
     async fn settings(&self, team_id: Uuid) -> Result<Option<InvoicingSettings>, InvoicingError> {
@@ -206,6 +205,10 @@ impl InvoicingRepository for PgInvoicingRepository {
         apply: impl Apply<CustomerSite>,
     ) -> Result<CustomerSite, InvoicingError> {
         customers::update_site(&self.pool, team_id, id, apply).await
+    }
+
+    async fn delete_customer(&self, team_id: Uuid, id: Uuid) -> Result<(), InvoicingError> {
+        customers::delete_customer(&self.pool, team_id, id).await
     }
 
     async fn delete_site(&self, team_id: Uuid, id: Uuid) -> Result<(), InvoicingError> {

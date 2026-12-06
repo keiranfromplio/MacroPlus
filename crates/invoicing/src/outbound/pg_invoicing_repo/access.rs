@@ -1,5 +1,7 @@
 //! Members' invoicing access: `team_user.invoicing_access`, with admins and
-//! owners always in.
+//! owners always in. Read only: the column belongs to `team_user`, so
+//! `crates/teams` writes it (`set_member_invoicing_access`), as it does
+//! `crm_access`.
 
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -57,20 +59,18 @@ pub(super) async fn member_access(
         .collect())
 }
 
-#[tracing::instrument(name = "invoicing.db.set_member_access", skip_all, fields(team_id = %team_id), err)]
-pub(super) async fn set_member_access(
+#[tracing::instrument(name = "invoicing.db.member", skip_all, fields(team_id = %team_id), err)]
+pub(super) async fn member(
     pool: &PgPool,
     team_id: Uuid,
     user_id: &str,
-    enabled: bool,
 ) -> Result<Option<MemberAccess>, InvoicingError> {
     let row = sqlx::query!(
-        r#"UPDATE team_user SET invoicing_access = $3
-           WHERE team_id = $1 AND user_id = $2
-           RETURNING user_id, team_role <> 'member' AS "is_admin!", invoicing_access"#,
+        r#"SELECT user_id, team_role <> 'member' AS "is_admin!", invoicing_access
+           FROM team_user
+           WHERE team_id = $1 AND user_id = $2"#,
         team_id,
         user_id,
-        enabled,
     )
     .fetch_optional(pool)
     .await

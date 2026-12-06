@@ -258,6 +258,24 @@ impl InvoicingMutationRoot {
         Ok(site.into())
     }
 
+    /// Delete a billing profile with its sites and own prices. Team admin or
+    /// owner.
+    #[tracing::instrument(skip_all, err(Debug))]
+    async fn delete_invoicing_customer(
+        &self,
+        ctx: &Context<'_>,
+        id: ID,
+    ) -> async_graphql::Result<ID> {
+        let uuid = parse_id(id.clone(), "id")?;
+        let (services, team) = team(ctx).await?;
+        services
+            .service()
+            .delete_customer(&team, uuid)
+            .await
+            .map_err(graphql_error)?;
+        Ok(id)
+    }
+
     /// Delete a site.
     #[tracing::instrument(skip_all, err(Debug))]
     async fn delete_invoicing_site(&self, ctx: &Context<'_>, id: ID) -> async_graphql::Result<ID> {

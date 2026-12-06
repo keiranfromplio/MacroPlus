@@ -1,0 +1,140 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE team_invoicing_settings SET\n               enabled = $2, currency = $3, time_zone = $4, default_tax_rate_id = $5,\n               number_prefix = $6, next_number = $7, due_day = $8, sender_name = $9,\n               reply_to = $10, template_intro = $11, template_footer = $12,\n               payment_details = $13, xero_holder_user_id = $14, xero_tenant_id = $15,\n               xero_sales_account_code = $16, sender_email = $17, updated_at = now()\n           WHERE team_id = $1\n           RETURNING team_id, enabled, currency, time_zone, default_tax_rate_id, number_prefix,\n                     next_number, due_day, sender_name, sender_email, reply_to, template_intro,\n                     template_footer, payment_details, xero_holder_user_id, xero_tenant_id,\n                     xero_sales_account_code, updated_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "team_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "enabled",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 2,
+        "name": "currency",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "time_zone",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "default_tax_rate_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 5,
+        "name": "number_prefix",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "next_number",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 7,
+        "name": "due_day",
+        "type_info": "Int2"
+      },
+      {
+        "ordinal": 8,
+        "name": "sender_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 9,
+        "name": "sender_email",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 10,
+        "name": "reply_to",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 11,
+        "name": "template_intro",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 12,
+        "name": "template_footer",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 13,
+        "name": "payment_details",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 14,
+        "name": "xero_holder_user_id",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 15,
+        "name": "xero_tenant_id",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 16,
+        "name": "xero_sales_account_code",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 17,
+        "name": "updated_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bool",
+        "Text",
+        "Text",
+        "Uuid",
+        "Text",
+        "Int8",
+        "Int2",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "21f6a894a6400e3b8e8de085f136b94374efc066168b7348608ef1ebe30ac9e2"
+}

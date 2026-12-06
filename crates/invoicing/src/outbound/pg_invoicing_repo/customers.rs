@@ -400,6 +400,27 @@ pub(super) async fn update_site(
     Ok(row.into())
 }
 
+/// The customer's sites and own prices go with it (`ON DELETE CASCADE`).
+#[tracing::instrument(name = "invoicing.db.delete_customer", skip_all, fields(team_id = %team_id, customer_id = %id), err)]
+pub(super) async fn delete_customer(
+    pool: &PgPool,
+    team_id: Uuid,
+    id: Uuid,
+) -> Result<(), InvoicingError> {
+    let deleted = sqlx::query!(
+        "DELETE FROM invoicing_customers WHERE id = $1 AND team_id = $2",
+        id,
+        team_id,
+    )
+    .execute(pool)
+    .await
+    .map_err(storage)?;
+    if deleted.rows_affected() == 0 {
+        return Err(InvoicingError::NotFound("customer"));
+    }
+    Ok(())
+}
+
 #[tracing::instrument(name = "invoicing.db.delete_site", skip_all, fields(team_id = %team_id, site_id = %id), err)]
 pub(super) async fn delete_site(
     pool: &PgPool,

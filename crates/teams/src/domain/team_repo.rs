@@ -302,6 +302,16 @@ pub trait TeamRepository: Clone + Send + Sync + 'static {
         enabled: bool,
     ) -> impl Future<Output = Result<(), TeamError>> + Send;
 
+    /// [`Self::set_member_crm_access`] for the member's invoicing access,
+    /// which invoicing reads to admit members to the Billing section.
+    fn set_member_invoicing_access(
+        &self,
+        team_id: uuid::Uuid,
+        actor: &MacroUserIdStr<'_>,
+        member: &MacroUserIdStr<'_>,
+        enabled: bool,
+    ) -> impl Future<Output = Result<(), TeamError>> + Send;
+
     /// Patches the role of the provided user id for the team
     fn patch_team_user_role(
         &self,

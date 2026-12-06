@@ -1,0 +1,69 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE invoicing_customer_sites SET\n               name = $3, address = $4, billing_email_to = $5, billing_email_cc = $6,\n               updated_at = now()\n           WHERE id = $1 AND team_id = $2\n           RETURNING id, team_id, customer_id, name, address, billing_email_to,\n                     billing_email_cc, updated_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "team_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "customer_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "address",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "billing_email_to",
+        "type_info": "TextArray"
+      },
+      {
+        "ordinal": 6,
+        "name": "billing_email_cc",
+        "type_info": "TextArray"
+      },
+      {
+        "ordinal": 7,
+        "name": "updated_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "TextArray",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "8cfc326eccb10eab1d45de62fae2a2da11ad548ffffc017fdf506898ef99db7b"
+}

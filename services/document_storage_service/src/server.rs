@@ -1104,6 +1104,9 @@ async fn run_server() -> anyhow::Result<()> {
         Arc::new(invoicing::domain::service::InvoicingServiceImpl::new(
             invoicing::outbound::pg_invoicing_repo::PgInvoicingRepository::new(db.clone()),
             invoicing_rollout,
+            Arc::new(crate::outbound::invoicing_member_access::TeamsInvoicingAccess(
+                teams::outbound::team_repo::TeamRepositoryImpl::new(db.clone()),
+            )),
         )),
         Arc::new(invoicing::domain::auth::EntityAccessAuthorizer(
             entity_access_service.clone(),

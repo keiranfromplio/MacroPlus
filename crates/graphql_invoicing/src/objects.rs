@@ -69,6 +69,8 @@ pub struct GraphqlInvoicingSettings {
     pub due_day: u8,
     /// Name invoice emails are sent as.
     pub sender_name: Option<String>,
+    /// Address invoice emails are sent from.
+    pub sender_email: Option<String>,
     /// Address customers reply to.
     pub reply_to: Option<String>,
     /// Text above an invoice's lines.
@@ -93,6 +95,7 @@ impl From<InvoicingSettings> for GraphqlInvoicingSettings {
             next_number: settings.next_number,
             due_day: settings.due_day.get(),
             sender_name: settings.sender_name,
+            sender_email: settings.sender_email,
             reply_to: settings.reply_to,
             template_intro: settings.template_intro,
             template_footer: settings.template_footer,

@@ -820,6 +820,8 @@ pub struct RemovedTeamMember<'a> {
     pub member: TeamMember<'a>,
     /// Stored preference, including a denial masked by an administrative role.
     pub crm_access: bool,
+    /// Stored invoicing preference, kept the same way as `crm_access`.
+    pub invoicing_access: bool,
 }
 
 /// Result of accepting a team invite, including the data needed to roll it back.

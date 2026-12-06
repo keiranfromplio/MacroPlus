@@ -71,6 +71,10 @@ fn settings_reject_values_outside_their_range() {
             reply_to: Some(Some("not an address".into())),
             ..SettingsPatch::default()
         },
+        SettingsPatch {
+            sender_email: Some(Some("not an address".into())),
+            ..SettingsPatch::default()
+        },
     ] {
         assert!(
             matches!(

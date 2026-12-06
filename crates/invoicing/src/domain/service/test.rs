@@ -67,21 +67,16 @@ impl InvoicingRepository for FakeRepo {
             .collect())
     }
 
-    async fn set_member_access(
+    async fn member(
         &self,
         _team_id: Uuid,
         user_id: &str,
-        enabled: bool,
     ) -> Result<Option<MemberAccess>, InvoicingError> {
-        let mut store = self.0.lock().unwrap();
-        let Some(allowed) = store.access.get_mut(user_id) else {
-            return Ok(None);
-        };
-        *allowed = enabled;
-        Ok(Some(MemberAccess {
+        let store = self.0.lock().unwrap();
+        Ok(store.access.get(user_id).map(|allowed| MemberAccess {
             user_id: user_id.to_owned(),
             is_admin: false,
-            invoicing_access: enabled,
+            invoicing_access: *allowed,
         }))
     }
 
@@ -284,6 +279,18 @@ impl InvoicingRepository for FakeRepo {
         Err(InvoicingError::NotFound("site"))
     }
 
+    async fn delete_customer(&self, team_id: Uuid, id: Uuid) -> Result<(), InvoicingError> {
+        let mut store = self.0.lock().unwrap();
+        let before = store.customers.len();
+        store
+            .customers
+            .retain(|customer| !(customer.team_id == team_id && customer.id == id));
+        if store.customers.len() == before {
+            return Err(InvoicingError::NotFound("customer"));
+        }
+        Ok(())
+    }
+
     async fn delete_site(&self, _team_id: Uuid, _id: Uuid) -> Result<(), InvoicingError> {
         Ok(())
     }
@@ -357,8 +364,28 @@ impl InvoicingRollout for Rollout {
     }
 }
 
+/// The teams domain's write, over the same store.
+#[async_trait::async_trait]
+impl MemberAccessWriter for FakeRepo {
+    async fn set_invoicing_access(
+        &self,
+        _team_id: Uuid,
+        _actor: &MacroUserIdStr<'_>,
+        member: &str,
+        enabled: bool,
+    ) -> Result<(), InvoicingError> {
+        let mut store = self.0.lock().unwrap();
+        let allowed = store
+            .access
+            .get_mut(member)
+            .ok_or(InvoicingError::NotFound("team member"))?;
+        *allowed = enabled;
+        Ok(())
+    }
+}
+
 fn service(repo: FakeRepo, enabled: bool) -> InvoicingServiceImpl<FakeRepo> {
-    InvoicingServiceImpl::new(repo, Arc::new(Rollout(enabled)))
+    InvoicingServiceImpl::new(repo.clone(), Arc::new(Rollout(enabled)), Arc::new(repo))
 }
 
 fn admin() -> InvoicingTeamReceipt {
@@ -637,6 +664,30 @@ async fn a_customer_price_needs_the_teams_customer_and_product() {
             .await,
         Err(InvoicingError::NotFound("customer"))
     ));
+}
+
+#[tokio::test]
+async fn only_an_admin_deletes_a_billing_profile_and_the_company_can_set_up_again() {
+    let service = service(FakeRepo::with_access(MEMBER, true), true);
+    let company = CompanyReceipt::dangerously_for(COMPANY, TEAM);
+    let customer = service
+        .create_customer(&member(), &company, NewCustomer::default())
+        .await
+        .unwrap();
+    assert!(matches!(
+        service.delete_customer(&member(), customer.id).await,
+        Err(InvoicingError::AdminRequired)
+    ));
+
+    service.delete_customer(&admin(), customer.id).await.unwrap();
+    assert_eq!(
+        service.company_customer(&admin(), &company).await.unwrap(),
+        None
+    );
+    service
+        .create_customer(&admin(), &company, NewCustomer::default())
+        .await
+        .unwrap();
 }
 
 #[tokio::test]

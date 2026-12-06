@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n            DELETE FROM team_user\n            WHERE team_id = $1 AND user_id = $2\n            RETURNING team_role AS \"team_role: TeamRole\", plan AS \"plan: SeatPlan\", crm_access\n            ",
+  "query": "\n            DELETE FROM team_user\n            WHERE team_id = $1 AND user_id = $2\n            RETURNING team_role AS \"team_role: TeamRole\", plan AS \"plan: SeatPlan\", crm_access,\n                invoicing_access\n            ",
   "describe": {
     "columns": [
       {
@@ -39,6 +39,11 @@
         "ordinal": 2,
         "name": "crm_access",
         "type_info": "Bool"
+      },
+      {
+        "ordinal": 3,
+        "name": "invoicing_access",
+        "type_info": "Bool"
       }
     ],
     "parameters": {
@@ -50,8 +55,9 @@
     "nullable": [
       false,
       false,
+      false,
       false
     ]
   },
-  "hash": "1db2f63f8032caa6b64b1f1eb56272e05d982d9aced01a67e786edc82ad40217"
+  "hash": "dc4dea54a6e3cd0a652e04cd69a37adfe785e94695896d003672bc6c66a2eaad"
 }

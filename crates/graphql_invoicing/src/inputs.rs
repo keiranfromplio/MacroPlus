@@ -43,6 +43,9 @@ pub struct UpdateInvoicingSettingsInput {
     /// Name invoice emails are sent as.
     #[graphql(default)]
     pub sender_name: MaybeUndefined<String>,
+    /// Address invoice emails are sent from.
+    #[graphql(default)]
+    pub sender_email: MaybeUndefined<String>,
     /// Address customers reply to.
     #[graphql(default)]
     pub reply_to: MaybeUndefined<String>,
@@ -68,6 +71,7 @@ impl UpdateInvoicingSettingsInput {
             next_number: self.next_number,
             due_day: self.due_day,
             sender_name: tri(self.sender_name),
+            sender_email: tri(self.sender_email),
             reply_to: tri(self.reply_to),
             template_intro: tri(self.template_intro),
             template_footer: tri(self.template_footer),

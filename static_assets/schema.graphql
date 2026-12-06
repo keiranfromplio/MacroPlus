@@ -901,6 +901,11 @@ type CompleteMutationRoot {
 	"""
 	updateInvoicingSite(id: ID!, input: UpdateInvoicingSiteInput!): InvoicingSite!
 	"""
+	Delete a billing profile with its sites and own prices. Team admin or
+	owner.
+	"""
+	deleteInvoicingCustomer(id: ID!): ID!
+	"""
 	Delete a site.
 	"""
 	deleteInvoicingSite(id: ID!): ID!
@@ -14579,6 +14584,10 @@ type InvoicingSettings {
 	"""
 	senderName: String
 	"""
+	Address invoice emails are sent from.
+	"""
+	senderEmail: String
+	"""
 	Address customers reply to.
 	"""
 	replyTo: String
@@ -17636,6 +17645,10 @@ input UpdateInvoicingSettingsInput {
 	Name invoice emails are sent as.
 	"""
 	senderName: String = null
+	"""
+	Address invoice emails are sent from.
+	"""
+	senderEmail: String = null
 	"""
 	Address customers reply to.
 	"""

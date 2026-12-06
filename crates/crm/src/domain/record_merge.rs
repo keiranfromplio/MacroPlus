@@ -334,6 +334,7 @@ pub enum MergeBlock {
     },
     /// More than one of the merged companies has a billing profile, and a
     /// company keeps at most one, so the merge can't go ahead.
+    #[serde(rename_all = "camelCase")]
     BillingProfiles {
         /// The merged companies holding a billing profile.
         company_ids: Vec<Uuid>,

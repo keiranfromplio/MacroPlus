@@ -21,6 +21,7 @@ struct SettingsRow {
     next_number: i64,
     due_day: i16,
     sender_name: Option<String>,
+    sender_email: Option<String>,
     reply_to: Option<String>,
     template_intro: Option<String>,
     template_footer: Option<String>,
@@ -61,6 +62,7 @@ impl TryFrom<SettingsRow> for InvoicingSettings {
             next_number: row.next_number,
             due_day,
             sender_name: row.sender_name,
+            sender_email: row.sender_email,
             reply_to: row.reply_to,
             template_intro: row.template_intro,
             template_footer: row.template_footer,
@@ -92,7 +94,7 @@ async fn read(
         sqlx::query_as!(
             SettingsRow,
             r#"SELECT team_id, enabled, currency, time_zone, default_tax_rate_id, number_prefix,
-                      next_number, due_day, sender_name, reply_to, template_intro,
+                      next_number, due_day, sender_name, sender_email, reply_to, template_intro,
                       template_footer, payment_details, xero_holder_user_id, xero_tenant_id,
                       xero_sales_account_code, updated_at
                FROM team_invoicing_settings WHERE team_id = $1 FOR UPDATE"#,
@@ -104,7 +106,7 @@ async fn read(
         sqlx::query_as!(
             SettingsRow,
             r#"SELECT team_id, enabled, currency, time_zone, default_tax_rate_id, number_prefix,
-                      next_number, due_day, sender_name, reply_to, template_intro,
+                      next_number, due_day, sender_name, sender_email, reply_to, template_intro,
                       template_footer, payment_details, xero_holder_user_id, xero_tenant_id,
                       xero_sales_account_code, updated_at
                FROM team_invoicing_settings WHERE team_id = $1"#,
@@ -145,10 +147,10 @@ pub(super) async fn update_settings(
                number_prefix = $6, next_number = $7, due_day = $8, sender_name = $9,
                reply_to = $10, template_intro = $11, template_footer = $12,
                payment_details = $13, xero_holder_user_id = $14, xero_tenant_id = $15,
-               xero_sales_account_code = $16, updated_at = now()
+               xero_sales_account_code = $16, sender_email = $17, updated_at = now()
            WHERE team_id = $1
            RETURNING team_id, enabled, currency, time_zone, default_tax_rate_id, number_prefix,
-                     next_number, due_day, sender_name, reply_to, template_intro,
+                     next_number, due_day, sender_name, sender_email, reply_to, template_intro,
                      template_footer, payment_details, xero_holder_user_id, xero_tenant_id,
                      xero_sales_account_code, updated_at"#,
         team_id,
@@ -167,6 +169,7 @@ pub(super) async fn update_settings(
         next.xero_holder_user_id,
         next.xero_tenant_id,
         next.xero_sales_account_code,
+        next.sender_email,
     )
     .fetch_one(&mut *tx)
     .await
