@@ -61,3 +61,5 @@ CAPTCHA vision lab: [Kimi vision smoke test on loopback challenge families](desi
 CRM: [selective email contribution design](design/crm-selective-email-contribution.md).
 
 Customer invoicing: [the Billing section plan](design/customer-invoicing.md) (proposed).
+
+Self-hosting: [single-host deployment for one team](design/single-host-deployment.md) (proposed).
