@@ -126,6 +126,7 @@ pub struct CompleteMutationRoot<
     NotificationInboxMutationRoot<E>,
     SavedViewMutationRoot,
     graphql_passwords::PasswordsMutationRoot,
+    graphql_invoicing::InvoicingMutationRoot,
 );
 
 impl<
@@ -160,6 +161,7 @@ impl<
             NotificationInboxMutationRoot::<E>::default(),
             SavedViewMutationRoot,
             graphql_passwords::PasswordsMutationRoot,
+            graphql_invoicing::InvoicingMutationRoot,
         )
     }
 }
@@ -951,6 +953,16 @@ where
         id: ID,
     ) -> async_graphql::Result<Option<graphql_passwords::GraphqlPasswordVault>> {
         graphql_passwords::resolve_password_vault(ctx, id).await
+    }
+
+    /// The authenticated user's team's invoicing (shown as Billing). Null
+    /// when they belong to no team; `access` says whether it is rolled out
+    /// to them and whether they may use it.
+    async fn invoicing(
+        &self,
+        ctx: &Context<'_>,
+    ) -> async_graphql::Result<Option<graphql_invoicing::GraphqlInvoicing>> {
+        graphql_invoicing::resolve_invoicing(ctx).await
     }
 
     /// The authenticated user's running timer and the server's clock.

@@ -1089,6 +1089,26 @@ async fn run_server() -> anyhow::Result<()> {
                 flags.clone(),
             )),
         };
+    // Invoicing needs `enable-invoicing` for the caller and fails closed; a
+    // local stack has it on without a PostHog flag, as time tracking does.
+    let invoicing_rollout: Arc<dyn invoicing::domain::ports::InvoicingRollout> =
+        match config.environment {
+            Environment::Local => Arc::new(invoicing::outbound::rollout::LocalInvoicing),
+            _ => Arc::new(invoicing::outbound::rollout::FlaggedInvoicing(
+                flags.clone(),
+            )),
+        };
+    // Invoicing reads the primary: settings and access are read right after
+    // they change.
+    let graphql_invoicing_context = graphql_invoicing::InvoicingGraphqlContext::new(
+        Arc::new(invoicing::domain::service::InvoicingServiceImpl::new(
+            invoicing::outbound::pg_invoicing_repo::PgInvoicingRepository::new(db.clone()),
+            invoicing_rollout,
+        )),
+        Arc::new(invoicing::domain::auth::EntityAccessAuthorizer(
+            entity_access_service.clone(),
+        )),
+    );
     let time_tracking_service = Arc::new(
         time_tracking::domain::service::TimeTrackingServiceImpl::new(
             time_tracking::outbound::pg_time_repo::PgTimeTrackingRepository::new(db.clone()),
@@ -3218,6 +3238,7 @@ async fn run_server() -> anyhow::Result<()> {
         graphql_password_vault_hints: graphql_passwords::PasswordVaultHints(
             password_vault_realtime,
         ),
+        graphql_invoicing_context,
         graphql_passwords_context: graphql_passwords::PasswordsGraphqlContext {
             vault: passwords_state.service.clone(),
             agents: passwords_agent_state.service.clone(),

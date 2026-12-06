@@ -847,6 +847,71 @@ type CompleteMutationRoot {
 	Take back an agent's standing approval, or its grant too.
 	"""
 	revokePasswordAgentAccess(vaultId: ID!, itemId: ID!, agentAccountId: ID!, scope: PasswordAgentRevokeScope!, expectedPermissionRevision: Int!): PasswordItemChange!
+	"""
+	Change the team's invoicing settings. Team admin or owner.
+	"""
+	updateInvoicingSettings(input: UpdateInvoicingSettingsInput!): InvoicingSettings!
+	"""
+	Turn a member's invoicing access on or off. Team admin or owner;
+	admins and owners always have access.
+	"""
+	setInvoicingMemberAccess(userId: String!, enabled: Boolean!): InvoicingMemberAccess!
+	"""
+	Add a tax rate. Team admin or owner.
+	"""
+	createInvoicingTaxRate(input: CreateInvoicingTaxRateInput!): InvoicingTaxRate!
+	"""
+	Change a tax rate. Team admin or owner.
+	"""
+	updateInvoicingTaxRate(id: ID!, input: UpdateInvoicingTaxRateInput!): InvoicingTaxRate!
+	"""
+	Delete a tax rate no product or setting uses. Team admin or owner.
+	"""
+	deleteInvoicingTaxRate(id: ID!): ID!
+	"""
+	Add a product to the catalogue.
+	"""
+	createInvoicingProduct(input: CreateInvoicingProductInput!): InvoicingProduct!
+	"""
+	Change a product.
+	"""
+	updateInvoicingProduct(id: ID!, input: UpdateInvoicingProductInput!): InvoicingProduct!
+	"""
+	Archive or restore a product; repeating either is harmless.
+	"""
+	setInvoicingProductArchived(id: ID!, archived: Boolean!): InvoicingProduct!
+	"""
+	Delete a product and the customer prices for it.
+	"""
+	deleteInvoicingProduct(id: ID!): ID!
+	"""
+	Set up billing for a CRM company the viewer can see that has none.
+	"""
+	createInvoicingCustomer(input: CreateInvoicingCustomerInput!): InvoicingCustomer!
+	"""
+	Change a billing profile.
+	"""
+	updateInvoicingCustomer(id: ID!, input: UpdateInvoicingCustomerInput!): InvoicingCustomer!
+	"""
+	Add a site to a customer.
+	"""
+	createInvoicingSite(input: CreateInvoicingSiteInput!): InvoicingSite!
+	"""
+	Change a site.
+	"""
+	updateInvoicingSite(id: ID!, input: UpdateInvoicingSiteInput!): InvoicingSite!
+	"""
+	Delete a site.
+	"""
+	deleteInvoicingSite(id: ID!): ID!
+	"""
+	Set a customer's own price for a product, replacing any it had.
+	"""
+	setInvoicingCustomerPrice(customerId: ID!, productId: ID!, priceMinor: Int!): InvoicingCustomerPrice!
+	"""
+	Remove a customer's own price for a product; false when it had none.
+	"""
+	removeInvoicingCustomerPrice(customerId: ID!, productId: ID!): Boolean!
 }
 
 """
@@ -1090,6 +1155,131 @@ input CreateInitiativeInput {
 	Initial property values, set in the same create; a rejected value fails it.
 	"""
 	propertyValues: [InitialPropertyValueInput!]
+}
+
+"""
+A billing profile for a CRM company that has none.
+"""
+input CreateInvoicingCustomerInput {
+	"""
+	The CRM company.
+	"""
+	companyId: ID!
+	"""
+	Invoice recipients.
+	"""
+	billingEmailTo: [String!]! = []
+	"""
+	Invoice copies.
+	"""
+	billingEmailCc: [String!]! = []
+	"""
+	Billing address.
+	"""
+	billingAddress: String
+	"""
+	Tax number.
+	"""
+	taxNumber: String
+	"""
+	Due day overriding the team's, 1 to 28.
+	"""
+	dueDay: Int
+	"""
+	One invoice per site.
+	"""
+	invoicePerSite: Boolean! = false
+}
+
+"""
+A product to add.
+"""
+input CreateInvoicingProductInput {
+	"""
+	Kind.
+	"""
+	kind: InvoicingProductKind!
+	"""
+	Stock code, unique in the team ignoring case.
+	"""
+	sku: String
+	"""
+	Name.
+	"""
+	name: String!
+	"""
+	Unit, such as "hour".
+	"""
+	unit: String
+	"""
+	Price before tax, in minor units.
+	"""
+	defaultPriceMinor: Int!
+	"""
+	Cost, in minor units.
+	"""
+	costMinor: Int
+	"""
+	Tax rate; absent uses the team's default.
+	"""
+	taxRateId: ID
+	"""
+	Default recurring interval in months: 1, 3 or 12.
+	"""
+	defaultIntervalMonths: Int
+	"""
+	Recurring services bill in advance by default.
+	"""
+	defaultBillInAdvance: Boolean! = true
+	"""
+	Count stock (physical products only).
+	"""
+	stockTracked: Boolean! = false
+	"""
+	Items carry serial numbers (needs stock tracking).
+	"""
+	serialised: Boolean! = false
+}
+
+"""
+A site to add to a customer.
+"""
+input CreateInvoicingSiteInput {
+	"""
+	The customer.
+	"""
+	customerId: ID!
+	"""
+	Name, unique per customer.
+	"""
+	name: String!
+	"""
+	Address.
+	"""
+	address: String
+	"""
+	Recipients for this site's invoices; absent or empty uses the
+	customer's.
+	"""
+	billingEmailTo: [String!]
+	"""
+	Copies for this site's invoices.
+	"""
+	billingEmailCc: [String!]
+}
+
+"""
+A tax rate to add. Team admin or owner.
+"""
+input CreateInvoicingTaxRateInput {
+	"""
+	Name, unique in the team.
+	"""
+	name: String!
+	"""
+	Rate in basis points, 0 to 10000.
+	"""
+	rateBasisPoints: Int!
 }
 
 """
@@ -13443,6 +13633,12 @@ type GraphqlUser {
 	"""
 	passwordVault(id: ID!): PasswordVault
 	"""
+	The authenticated user's team's invoicing (shown as Billing). Null
+	when they belong to no team; `access` says whether it is rolled out
+	to them and whether they may use it.
+	"""
+	invoicing: Invoicing
+	"""
 	The authenticated user's running timer and the server's clock.
 	"""
 	timeTracking: GraphqlTimeTracking!
@@ -14010,6 +14206,454 @@ input InviteCalendarEventGuestsInput {
 	Original-start key of the occurrence; required with `THIS_EVENT`.
 	"""
 	recurrenceId: String
+}
+
+"""
+The viewer's team's invoicing. Every field checks rollout and the
+viewer's invoicing access; settings changes, tax rates and member access
+need the team admin or owner role.
+"""
+type Invoicing {
+	"""
+	The team.
+	"""
+	teamId: ID!
+	"""
+	What the viewer may do; never fails for rollout or access, so the
+	client can decide whether to show invoicing.
+	"""
+	access: InvoicingAccess!
+	"""
+	The team's settings, or the defaults before the first save.
+	"""
+	settings: InvoicingSettings!
+	"""
+	Every member's invoicing access. Team admin or owner.
+	"""
+	memberAccess: [InvoicingMemberAccess!]!
+	"""
+	The team's tax rates by name.
+	"""
+	taxRates: [InvoicingTaxRate!]!
+	"""
+	A page of the catalogue by name. `search` matches name or SKU,
+	ignoring case.
+	"""
+	products(search: String, includeArchived: Boolean! = false, after: String, limit: Int): InvoicingProductPage!
+	"""
+	One product.
+	"""
+	product(id: ID!): InvoicingProduct!
+	"""
+	A page of the team's customers, newest first.
+	"""
+	customers(status: InvoicingCustomerStatus, after: String, limit: Int): InvoicingCustomerPage!
+	"""
+	One customer.
+	"""
+	customer(id: ID!): InvoicingCustomer!
+	"""
+	A CRM company's billing profile; null when it has none.
+	"""
+	companyCustomer(companyId: ID!): InvoicingCustomer
+	"""
+	The unit price a line for a product would use: the price typed on
+	the line, else the customer's own price, else the product's default.
+	"""
+	resolvePrice(productId: ID!, customerId: ID, linePriceMinor: Int): InvoicingResolvedPrice!
+}
+
+"""
+What the viewer may do in invoicing.
+"""
+type InvoicingAccess {
+	"""
+	Invoicing is rolled out to the viewer.
+	"""
+	available: Boolean!
+	"""
+	The viewer may use invoicing.
+	"""
+	hasAccess: Boolean!
+	"""
+	The viewer may change settings, tax rates and member access.
+	"""
+	isAdmin: Boolean!
+}
+
+"""
+A CRM company's billing profile. Its name and contacts come from the
+company.
+"""
+type InvoicingCustomer {
+	"""
+	Id.
+	"""
+	id: ID!
+	"""
+	The CRM company billed.
+	"""
+	companyId: ID!
+	"""
+	Invoice recipients.
+	"""
+	billingEmailTo: [String!]!
+	"""
+	Invoice copies.
+	"""
+	billingEmailCc: [String!]!
+	"""
+	Billing address.
+	"""
+	billingAddress: String
+	"""
+	Tax number.
+	"""
+	taxNumber: String
+	"""
+	Due day overriding the team's; null uses the team's.
+	"""
+	dueDay: Int
+	"""
+	One invoice per site rather than one per customer.
+	"""
+	invoicePerSite: Boolean!
+	"""
+	Whether the customer is billed.
+	"""
+	status: InvoicingCustomerStatus!
+	"""
+	When billing was set up.
+	"""
+	createdAt: DateTime!
+	"""
+	Last change.
+	"""
+	updatedAt: DateTime!
+	"""
+	The customer's sites by name.
+	"""
+	sites: [InvoicingSite!]!
+	"""
+	The customer's own prices.
+	"""
+	prices: [InvoicingCustomerPrice!]!
+}
+
+"""
+A page of customers, newest first.
+"""
+type InvoicingCustomerPage {
+	"""
+	The customers.
+	"""
+	items: [InvoicingCustomer!]!
+	"""
+	Pass as `after` for the next page; null on the last.
+	"""
+	nextCursor: String
+}
+
+"""
+A customer's own price for a product.
+"""
+type InvoicingCustomerPrice {
+	"""
+	The customer.
+	"""
+	customerId: ID!
+	"""
+	The product.
+	"""
+	productId: ID!
+	"""
+	Price before tax, in minor units.
+	"""
+	priceMinor: Int!
+	"""
+	Last change.
+	"""
+	updatedAt: DateTime!
+}
+
+"""
+Whether a customer is billed.
+"""
+enum InvoicingCustomerStatus {
+	"""
+	Billed.
+	"""
+	ACTIVE
+	"""
+	Kept for history, not billed.
+	"""
+	INACTIVE
+}
+
+"""
+A member's invoicing access.
+"""
+type InvoicingMemberAccess {
+	"""
+	The member's user id.
+	"""
+	userId: String!
+	"""
+	A team admin or owner, who always has access.
+	"""
+	isAdmin: Boolean!
+	"""
+	The stored switch for members.
+	"""
+	invoicingAccess: Boolean!
+	"""
+	Whether the member may use invoicing.
+	"""
+	hasAccess: Boolean!
+}
+
+"""
+Which level a resolved price came from.
+"""
+enum InvoicingPriceSource {
+	"""
+	Typed on the line.
+	"""
+	LINE
+	"""
+	The customer's own price.
+	"""
+	CUSTOMER_PRICE
+	"""
+	The product's default.
+	"""
+	PRODUCT_DEFAULT
+}
+
+"""
+A catalogue product.
+"""
+type InvoicingProduct {
+	"""
+	Id.
+	"""
+	id: ID!
+	"""
+	Kind.
+	"""
+	kind: InvoicingProductKind!
+	"""
+	Stock code, unique in the team ignoring case.
+	"""
+	sku: String
+	"""
+	Name.
+	"""
+	name: String!
+	"""
+	Unit, such as "hour".
+	"""
+	unit: String
+	"""
+	Price before tax, in minor units.
+	"""
+	defaultPriceMinor: Int!
+	"""
+	Cost, in minor units.
+	"""
+	costMinor: Int
+	"""
+	Tax rate; null uses the team's default.
+	"""
+	taxRateId: ID
+	"""
+	Default recurring interval in months: 1, 3 or 12.
+	"""
+	defaultIntervalMonths: Int
+	"""
+	Recurring services bill in advance by default.
+	"""
+	defaultBillInAdvance: Boolean!
+	"""
+	Stock is counted.
+	"""
+	stockTracked: Boolean!
+	"""
+	Items carry serial numbers.
+	"""
+	serialised: Boolean!
+	"""
+	When archived; archived products leave pickers but keep history.
+	"""
+	archivedAt: DateTime
+	"""
+	Last change.
+	"""
+	updatedAt: DateTime!
+}
+
+"""
+What a product is.
+"""
+enum InvoicingProductKind {
+	"""
+	A service, one-off or recurring.
+	"""
+	SERVICE
+	"""
+	A physical item.
+	"""
+	PHYSICAL
+	"""
+	A labour rate.
+	"""
+	LABOUR
+}
+
+"""
+A page of the catalogue by name.
+"""
+type InvoicingProductPage {
+	"""
+	The products.
+	"""
+	items: [InvoicingProduct!]!
+	"""
+	Pass as `after` for the next page; null on the last.
+	"""
+	nextCursor: String
+}
+
+"""
+The unit price a line would use.
+"""
+type InvoicingResolvedPrice {
+	"""
+	Unit price before tax, in minor units.
+	"""
+	unitPriceMinor: Int!
+	"""
+	Where it came from.
+	"""
+	source: InvoicingPriceSource!
+}
+
+"""
+A team's invoicing settings.
+"""
+type InvoicingSettings {
+	"""
+	The team.
+	"""
+	teamId: ID!
+	"""
+	The team has switched invoicing on.
+	"""
+	enabled: Boolean!
+	"""
+	ISO 4217 currency code; null until chosen.
+	"""
+	currency: String
+	"""
+	IANA time zone for invoice dates; null until chosen.
+	"""
+	timeZone: String
+	"""
+	The rate products without their own use.
+	"""
+	defaultTaxRateId: ID
+	"""
+	Text before invoice numbers.
+	"""
+	numberPrefix: String!
+	"""
+	The number the next approved invoice takes.
+	"""
+	nextNumber: Int!
+	"""
+	Day of the month invoices are due, 1 to 28.
+	"""
+	dueDay: Int!
+	"""
+	Name invoice emails are sent as.
+	"""
+	senderName: String
+	"""
+	Address customers reply to.
+	"""
+	replyTo: String
+	"""
+	Text above an invoice's lines.
+	"""
+	templateIntro: String
+	"""
+	Text at the foot of an invoice.
+	"""
+	templateFooter: String
+	"""
+	How to pay, printed on invoices.
+	"""
+	paymentDetails: String
+	"""
+	Last save; null for defaults never saved.
+	"""
+	updatedAt: DateTime
+}
+
+"""
+A customer's site.
+"""
+type InvoicingSite {
+	"""
+	Id.
+	"""
+	id: ID!
+	"""
+	The customer.
+	"""
+	customerId: ID!
+	"""
+	Name, unique per customer.
+	"""
+	name: String!
+	"""
+	Address.
+	"""
+	address: String
+	"""
+	Recipients for this site's invoices; null uses the customer's.
+	"""
+	billingEmailTo: [String!]
+	"""
+	Copies for this site's invoices; null uses the customer's.
+	"""
+	billingEmailCc: [String!]
+	"""
+	Last change.
+	"""
+	updatedAt: DateTime!
+}
+
+"""
+A tax rate.
+"""
+type InvoicingTaxRate {
+	"""
+	Id.
+	"""
+	id: ID!
+	"""
+	Name, unique in the team.
+	"""
+	name: String!
+	"""
+	Rate in basis points: 1500 is 15%.
+	"""
+	rateBasisPoints: Int!
+	"""
+	Last change.
+	"""
+	updatedAt: DateTime!
 }
 
 """
@@ -16870,6 +17514,180 @@ input UpdateInitiativeInput {
 	Sharing patch, authorized by the domain service.
 	"""
 	sharePermission: InitiativeSharePermissionInput
+}
+
+"""
+A change to a billing profile.
+"""
+input UpdateInvoicingCustomerInput {
+	"""
+	Invoice recipients.
+	"""
+	billingEmailTo: [String!]
+	"""
+	Invoice copies.
+	"""
+	billingEmailCc: [String!]
+	"""
+	Billing address.
+	"""
+	billingAddress: String = null
+	"""
+	Tax number.
+	"""
+	taxNumber: String = null
+	"""
+	Due day overriding the team's; null uses the team's.
+	"""
+	dueDay: Int = null
+	"""
+	One invoice per site.
+	"""
+	invoicePerSite: Boolean
+	"""
+	Whether the customer is billed.
+	"""
+	status: InvoicingCustomerStatus
+}
+
+"""
+A change to a product. Archiving has its own mutation.
+"""
+input UpdateInvoicingProductInput {
+	"""
+	Kind.
+	"""
+	kind: InvoicingProductKind
+	"""
+	Stock code.
+	"""
+	sku: String = null
+	"""
+	Name.
+	"""
+	name: String
+	"""
+	Unit.
+	"""
+	unit: String = null
+	"""
+	Price before tax, in minor units.
+	"""
+	defaultPriceMinor: Int
+	"""
+	Cost, in minor units.
+	"""
+	costMinor: Int = null
+	"""
+	Tax rate; null uses the team's default.
+	"""
+	taxRateId: ID = null
+	"""
+	Default recurring interval in months.
+	"""
+	defaultIntervalMonths: Int = null
+	"""
+	Bill in advance by default.
+	"""
+	defaultBillInAdvance: Boolean
+	"""
+	Count stock.
+	"""
+	stockTracked: Boolean
+	"""
+	Serial numbers.
+	"""
+	serialised: Boolean
+}
+
+"""
+A change to the team's settings. Team admin or owner.
+"""
+input UpdateInvoicingSettingsInput {
+	"""
+	Switch invoicing on or off; on needs a currency and time zone.
+	"""
+	enabled: Boolean
+	"""
+	ISO 4217 currency code.
+	"""
+	currency: String = null
+	"""
+	IANA time zone name.
+	"""
+	timeZone: String = null
+	"""
+	The default tax rate.
+	"""
+	defaultTaxRateId: ID = null
+	"""
+	Text before invoice numbers.
+	"""
+	numberPrefix: String
+	"""
+	The number the next approved invoice takes.
+	"""
+	nextNumber: Int
+	"""
+	Day of the month invoices are due, 1 to 28.
+	"""
+	dueDay: Int
+	"""
+	Name invoice emails are sent as.
+	"""
+	senderName: String = null
+	"""
+	Address customers reply to.
+	"""
+	replyTo: String = null
+	"""
+	Text above an invoice's lines.
+	"""
+	templateIntro: String = null
+	"""
+	Text at the foot of an invoice.
+	"""
+	templateFooter: String = null
+	"""
+	How to pay.
+	"""
+	paymentDetails: String = null
+}
+
+"""
+A change to a site.
+"""
+input UpdateInvoicingSiteInput {
+	"""
+	Name.
+	"""
+	name: String
+	"""
+	Address.
+	"""
+	address: String = null
+	"""
+	Own recipients; null or empty uses the customer's.
+	"""
+	billingEmailTo: [String!] = null
+	"""
+	Own copies.
+	"""
+	billingEmailCc: [String!] = null
+}
+
+"""
+A change to a tax rate. Team admin or owner.
+"""
+input UpdateInvoicingTaxRateInput {
+	"""
+	Name.
+	"""
+	name: String
+	"""
+	Rate in basis points.
+	"""
+	rateBasisPoints: Int
 }
 
 """

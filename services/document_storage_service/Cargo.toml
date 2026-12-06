@@ -184,6 +184,7 @@ graphql_soup = { path = "../../crates/graphql_soup" }
 graphql_crm = { path = "../../crates/graphql_crm" }
 graphql_initiative = { path = "../../crates/graphql_initiative" }
 graphql_team_agent_mail = { path = "../../crates/graphql_team_agent_mail" }
+graphql_invoicing = { path = "../../crates/graphql_invoicing" }
 graphql_passwords = { path = "../../crates/graphql_passwords" }
 graphql_time_tracking = { path = "../../crates/graphql_time_tracking" }
 graphql_databases = { path = "../../crates/graphql_databases" }
@@ -313,6 +314,7 @@ task_dedup = { path = "../../crates/task_dedup" }
 task_templates = { path = "../../crates/task_templates" }
 entity_templates = { path = "../../crates/entity_templates" }
 project_templates = { path = "../../crates/project_templates" }
+invoicing = { path = "../../crates/invoicing" }
 time_tracking = { path = "../../crates/time_tracking", features = ["consumer", "inbound", "outbound"] }
 thiserror = { workspace = true }
 tokio = { workspace = true, features = ["signal"] }

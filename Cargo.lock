@@ -5382,6 +5382,7 @@ dependencies = [
  "graphql_entity_mutation",
  "graphql_favorite",
  "graphql_initiative",
+ "graphql_invoicing",
  "graphql_notification",
  "graphql_notification_inbox",
  "graphql_passwords",
@@ -7374,6 +7375,7 @@ dependencies = [
  "graphql_crm",
  "graphql_databases",
  "graphql_initiative",
+ "graphql_invoicing",
  "graphql_passwords",
  "graphql_scheduled_action",
  "graphql_soup",
@@ -7388,6 +7390,7 @@ dependencies = [
  "import",
  "initiative",
  "initiative_description",
+ "invoicing",
  "jsonwebtoken 10.3.0",
  "lexical_client",
  "lexical_mention_extractor",
@@ -10455,6 +10458,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "graphql_invoicing"
+version = "0.1.0"
+dependencies = [
+ "async-graphql",
+ "chrono",
+ "graphql_common",
+ "invoicing",
+ "macro_user_id",
+ "models_pagination",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "uuid",
+ "workspace-hack",
+]
+
+[[package]]
 name = "graphql_notification"
 version = "0.1.0"
 dependencies = [
@@ -12586,6 +12607,28 @@ dependencies = [
  "serde_json",
  "url",
  "utoipa",
+ "uuid",
+ "workspace-hack",
+]
+
+[[package]]
+name = "invoicing"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "chrono-tz",
+ "email_validator",
+ "entity_access",
+ "feature_flags",
+ "macro_db_migrator",
+ "macro_user_id",
+ "rootcause",
+ "sqlx",
+ "strum 0.27.2",
+ "thiserror 2.0.18",
+ "tokio",
+ "tracing",
  "uuid",
  "workspace-hack",
 ]

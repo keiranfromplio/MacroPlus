@@ -1125,6 +1125,8 @@ pub(crate) struct ApiContext {
     /// email_service.
     pub graphql_team_agent_mail_context: graphql_team_agent_mail::TeamAgentMailGraphqlContext,
     pub graphql_passwords_context: graphql_passwords::PasswordsGraphqlContext,
+    /// Invoicing (Billing) settings, catalogue and customers.
+    pub graphql_invoicing_context: graphql_invoicing::InvoicingGraphqlContext,
     /// This process's fan-out of agent mail hints, for
     /// `teamAgentMailUpdates`.
     pub graphql_team_agent_mail_hints: graphql_team_agent_mail::TeamAgentMailHints,
