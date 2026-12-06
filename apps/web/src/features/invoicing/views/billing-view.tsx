@@ -67,7 +67,22 @@ export function BillingView(props: { nav: BillingNavigation }) {
                     keyed
                   >
                     {(companyId) => (
-                      <CustomerView companyId={companyId} nav={props.nav} />
+                      // An invoice opened from the customer's Invoices
+                      // sub-tab stays under the customer and returns to it.
+                      <Show
+                        when={props.nav.invoiceId}
+                        fallback={
+                          <CustomerView companyId={companyId} nav={props.nav} />
+                        }
+                        keyed
+                      >
+                        {(invoiceId) => (
+                          <InvoiceEditorView
+                            invoiceId={invoiceId}
+                            onClose={props.nav.closeInvoice}
+                          />
+                        )}
+                      </Show>
                     )}
                   </Show>
                 </EnabledGate>

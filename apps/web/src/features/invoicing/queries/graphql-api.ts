@@ -86,7 +86,10 @@ function errorCode(code: unknown): InvoicingErrorCode {
     .otherwise(() => 'UNAVAILABLE' as const);
 }
 
-function refusal(code: InvoicingErrorCode, message: string): ThrownResultError {
+export function refusal(
+  code: InvoicingErrorCode,
+  message: string
+): ThrownResultError {
   return new ThrownResultError<InvoicingErrorCode>([{ code, message }]);
 }
 
@@ -109,7 +112,7 @@ function operationData<Data, Variables extends AnyVariables>(
 }
 
 /** Run a call and keep only the feature's error codes. */
-async function call<T>(run: () => Promise<T>): InvoicingCall<T> {
+export async function call<T>(run: () => Promise<T>): InvoicingCall<T> {
   const result = await catchToResult(run);
   return result.mapErr((errors) =>
     errors.map(
@@ -122,12 +125,13 @@ async function call<T>(run: () => Promise<T>): InvoicingCall<T> {
 }
 
 /** The team's invoicing; the viewer is in no team when it is null. */
-function teamInvoicing<T>(invoicing: T | null | undefined): T {
+export function teamInvoicing<T>(invoicing: T | null | undefined): T {
   if (!invoicing) throw refusal('FORBIDDEN', 'not in a team');
   return invoicing;
 }
 
-const blankToNull = (value: string) => (value.trim() === '' ? null : value);
+export const blankToNull = (value: string) =>
+  value.trim() === '' ? null : value;
 const blankToUndefined = (value: string | undefined) =>
   value === undefined || value.trim() === '' ? undefined : value.trim();
 const emptyToNull = (values: string[]) => (values.length ? values : null);
@@ -176,7 +180,7 @@ function toInterval(months: number | null | undefined): BillingInterval {
     .otherwise(() => 'none' as const);
 }
 
-function toProduct(fields: InvoicingProductFieldsFragment): Product {
+export function toProduct(fields: InvoicingProductFieldsFragment): Product {
   return {
     id: fields.id,
     kind: match(fields.kind)
@@ -276,7 +280,7 @@ function toPrice(
 }
 
 /** The CRM names of `companyIds`; a company the viewer can't see has none. */
-async function companyNames(
+export async function companyNames(
   companyIds: string[],
   signal?: AbortSignal
 ): Promise<Map<string, string>> {
@@ -294,7 +298,8 @@ async function companyNames(
   );
 }
 
-export function createGraphqlInvoicingApi(client: () => Client): InvoicingApi {
+/** Network-only reads and writes over the app's GraphQL client. */
+export function graphqlRequests(client: () => Client) {
   async function query<Data, Variables extends AnyVariables>(
     document: DocumentInput<Data, Variables>,
     variables: Variables,
@@ -319,6 +324,12 @@ export function createGraphqlInvoicingApi(client: () => Client): InvoicingApi {
       await client().mutation(document, variables).toPromise()
     );
   }
+
+  return { query, mutation };
+}
+
+export function createGraphqlInvoicingApi(client: () => Client): InvoicingApi {
+  const { query, mutation } = graphqlRequests(client);
 
   /** A company's billing profile, or null when it has none. */
   async function companyCustomer(companyId: string, signal?: AbortSignal) {
@@ -470,7 +481,11 @@ export function createGraphqlInvoicingApi(client: () => Client): InvoicingApi {
       call(async (): Promise<InvoicingPage<Customer>> => {
         const data = await query(
           InvoicingCustomersDocument,
-          { after: options?.after, limit: PAGE_SIZE },
+          {
+            search: blankToUndefined(options?.search),
+            after: options?.after,
+            limit: PAGE_SIZE,
+          },
           options?.signal
         );
         const page = teamInvoicing(data.user.invoicing).customers;

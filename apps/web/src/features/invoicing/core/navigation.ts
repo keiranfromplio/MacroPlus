@@ -35,7 +35,10 @@ export type BillingNavigation = {
   /** The customer page open under the Customers tab, if any. */
   customerId: string | undefined;
   section: CustomerSection;
-  /** The invoice open under the Invoices tab, if any. */
+  /**
+   * The invoice open, if any: under the Invoices tab, or under the customer
+   * page it was opened from, which closing it returns to.
+   */
   invoiceId: string | undefined;
   openTab(tab: InvoicingTab): void;
   openCustomer(companyId: string): void;

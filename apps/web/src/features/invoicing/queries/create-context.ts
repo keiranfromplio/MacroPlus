@@ -39,7 +39,8 @@ export function createInvoicingContextFromApi(deps: {
     createTaxRates: () => createTaxRatesSource(api, teamId),
     createProducts: (search = NO_SEARCH) =>
       createProductsSource(api, teamId, search),
-    createCustomers: () => createCustomersSource(api, teamId),
+    createCustomers: (search = NO_SEARCH) =>
+      createCustomersSource(api, teamId, search),
     createCustomer: (companyId) => createCustomerSource(api, teamId, companyId),
     createSites: (companyId) => createSitesSource(api, teamId, companyId),
     createCustomerPrices: (companyId) =>

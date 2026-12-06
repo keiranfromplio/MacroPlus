@@ -97,6 +97,10 @@ export type InvoicesApi = {
     lineId: string,
     input: InvoiceLineInput
   ): InvoicingCall<Invoice>;
+  /**
+   * Refuses a recurring line with `CONFLICT`: it follows its service, so it
+   * is changed, paused or ended there.
+   */
   removeInvoiceLine(
     invoiceId: string,
     version: number,

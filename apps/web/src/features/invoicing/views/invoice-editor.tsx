@@ -93,6 +93,7 @@ function EditableBody(props: { data: InvoiceViewData; editor: InvoiceEditor }) {
             label={t('invoicing.site')}
             value={invoice().siteId ?? ''}
             options={siteOptions()}
+            disabled={!invoice().oneOff}
             onChange={(value) => {
               void props.editor.updateHeader(invoice(), {
                 siteId: value === '' ? null : value,
@@ -103,6 +104,7 @@ function EditableBody(props: { data: InvoiceViewData; editor: InvoiceEditor }) {
         <DateInput
           label={t('invoicing.issueDate')}
           value={invoice().issueDate}
+          disabled={!invoice().oneOff}
           onChange={(value) => {
             if (value !== '') {
               void props.editor.updateHeader(invoice(), { issueDate: value });
@@ -123,6 +125,12 @@ function EditableBody(props: { data: InvoiceViewData; editor: InvoiceEditor }) {
           <StatusBadge status={invoice().status} />
         </div>
       </div>
+      {/* Drafting owns a scheduled draft's issue date and site. */}
+      <Show when={!invoice().oneOff}>
+        <p class="px-3 text-xs text-ink-muted">
+          {t('invoicing.scheduledDraftHeaderHint')}
+        </p>
+      </Show>
       <div class="flex flex-wrap items-center gap-2 px-3">
         <Button
           variant="secondary"

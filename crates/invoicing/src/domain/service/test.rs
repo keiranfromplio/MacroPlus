@@ -190,7 +190,7 @@ impl InvoicingRepository for FakeRepo {
     async fn customers(
         &self,
         team_id: Uuid,
-        _query: &CustomerQuery,
+        query: &CustomerQuery,
     ) -> Result<CustomerPage, InvoicingError> {
         let store = self.0.lock().unwrap();
         Ok(CustomerPage {
@@ -198,10 +198,31 @@ impl InvoicingRepository for FakeRepo {
                 .customers
                 .iter()
                 .filter(|customer| customer.team_id == team_id)
+                .filter(|customer| {
+                    query
+                        .company_ids
+                        .as_ref()
+                        .is_none_or(|ids| ids.contains(&customer.company_id))
+                })
                 .cloned()
                 .collect(),
             next: None,
         })
+    }
+
+    async fn customer_company_ids(
+        &self,
+        team_id: Uuid,
+        _status: Option<CustomerStatus>,
+        _limit: u16,
+    ) -> Result<Vec<Uuid>, InvoicingError> {
+        let store = self.0.lock().unwrap();
+        Ok(store
+            .customers
+            .iter()
+            .filter(|customer| customer.team_id == team_id)
+            .map(|customer| customer.company_id)
+            .collect())
     }
 
     async fn customer(&self, team_id: Uuid, id: Uuid) -> Result<Option<Customer>, InvoicingError> {
@@ -570,8 +591,39 @@ impl MemberAccessWriter for FakeRepo {
     }
 }
 
+/// CRM's company names, as the search adapter reads them. Only `ADMIN`
+/// may use the CRM.
+struct CompanyNames(Vec<(Uuid, &'static str)>);
+
+#[async_trait::async_trait]
+impl CompanyNameSearch for CompanyNames {
+    async fn companies_matching(
+        &self,
+        _team_id: Uuid,
+        user_id: &str,
+        term: &str,
+        among: &[Uuid],
+    ) -> Result<Vec<Uuid>, InvoicingError> {
+        if user_id != ADMIN {
+            return Err(InvoicingError::AccessDenied);
+        }
+        let term = term.to_lowercase();
+        Ok(self
+            .0
+            .iter()
+            .filter(|(id, name)| among.contains(id) && name.to_lowercase().contains(&term))
+            .map(|(id, _)| *id)
+            .collect())
+    }
+}
+
 fn service(repo: FakeRepo, enabled: bool) -> InvoicingServiceImpl<FakeRepo> {
-    InvoicingServiceImpl::new(repo.clone(), Arc::new(Rollout(enabled)), Arc::new(repo))
+    InvoicingServiceImpl::new(
+        repo.clone(),
+        Arc::new(Rollout(enabled)),
+        Arc::new(repo),
+        Arc::new(CompanyNames(Vec::new())),
+    )
 }
 
 fn admin() -> InvoicingTeamReceipt {
@@ -903,4 +955,53 @@ async fn archiving_twice_keeps_the_first_time_and_restoring_clears_it() {
         .await
         .unwrap();
     assert_eq!(restored.archived_at, None);
+}
+
+#[tokio::test]
+async fn a_customer_search_lists_only_customers_whose_company_name_matches() {
+    let other_company = Uuid::from_u128(0x31);
+    let repo = FakeRepo::with_access(MEMBER, true);
+    let service = InvoicingServiceImpl::new(
+        repo.clone(),
+        Arc::new(Rollout(true)),
+        Arc::new(repo),
+        Arc::new(CompanyNames(vec![
+            (COMPANY, "Alder Joinery"),
+            (other_company, "Birch Plumbing"),
+            (Uuid::from_u128(0x32), "Alder Unbilled"),
+        ])),
+    );
+    for company in [COMPANY, other_company] {
+        service
+            .create_customer(
+                &admin(),
+                &CompanyReceipt::dangerously_for(company, TEAM),
+                NewCustomer::default(),
+            )
+            .await
+            .unwrap();
+    }
+    let query = |search: &str| CustomerQuery {
+        status: None,
+        after: None,
+        limit: 50,
+        search: Some(search.into()),
+        company_ids: None,
+    };
+
+    let found = service.customers(&admin(), query(" alder ")).await.unwrap();
+    assert_eq!(
+        found
+            .customers
+            .iter()
+            .map(|customer| customer.company_id)
+            .collect::<Vec<_>>(),
+        [COMPANY]
+    );
+    let blank = service.customers(&admin(), query("  ")).await.unwrap();
+    assert_eq!(blank.customers.len(), 2);
+    assert!(matches!(
+        service.customers(&member(), query("alder")).await,
+        Err(InvoicingError::AccessDenied)
+    ));
 }

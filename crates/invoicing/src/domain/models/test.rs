@@ -251,3 +251,58 @@ fn member_access_counts_admins_whatever_their_switch() {
     };
     assert!(!member.has_access());
 }
+
+fn charge(unit_price_minor: i64, thousandths: i64, tax_basis_points: Option<u16>) -> LineCharge {
+    LineCharge {
+        quantity: Quantity::from_thousandths(thousandths).unwrap(),
+        unit_price_minor,
+        tax_rate_id: None,
+        tax_basis_points,
+    }
+}
+
+#[test]
+fn line_amounts_round_half_away_from_zero_as_the_web_does() {
+    // The same cases as `lineAmounts` in the web's `core/invoices.test.ts`.
+    // 19.99 x 1.5 = 29.985
+    assert_eq!(
+        charge(1999, 1500, None).amounts().unwrap(),
+        LineAmounts {
+            subtotal_minor: 2999,
+            tax_minor: 0
+        }
+    );
+    // -19.99 x 1.5 rounds away from zero too.
+    assert_eq!(
+        charge(-1999, 1500, None).amounts().unwrap().subtotal_minor,
+        -2999
+    );
+    assert_eq!(
+        charge(123_456_789_012, 3333, None)
+            .amounts()
+            .unwrap()
+            .subtotal_minor,
+        411_481_477_777
+    );
+}
+
+#[test]
+fn invoice_tax_is_rounded_per_line_then_summed() {
+    // Three lines of 3.33 at 20%: each carries 0.67, so tax is 2.01, not the
+    // 2.00 of rounding the 9.99 subtotal once (web `invoiceTotals`).
+    let amounts: Vec<LineAmounts> = (0..3)
+        .map(|_| charge(333, 1000, Some(2000)).amounts().unwrap())
+        .collect();
+    assert!(amounts.iter().all(|line| line.tax_minor == 67));
+    assert_eq!(
+        amounts.iter().map(|line| line.subtotal_minor).sum::<i64>(),
+        999
+    );
+    assert_eq!(amounts.iter().map(|line| line.tax_minor).sum::<i64>(), 201);
+
+    // 19.99 x 3 at 5% = 299.85 tax, rounded to 300.
+    assert_eq!(
+        charge(1999, 3000, Some(500)).amounts().unwrap().tax_minor,
+        300
+    );
+}

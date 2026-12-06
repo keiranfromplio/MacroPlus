@@ -40,7 +40,8 @@ These are the likely conflict sites. Keep the list current.
 | `crates/crm/src/outbound/companies_repo/mailbox_removal/qualify.sql` | Mailbox removal keeps a company that has a billing profile. |
 | `crates/teams/src/domain/crm_member_access.rs`, `crates/teams/src/outbound/team_repo.rs` | The per-member invoicing access switch, beside the CRM one. |
 | `apps/web/src/routes/`, `apps/web/src/components/app/` sidebars and mobile dock | Billing route and navigation entries. |
-| `services/document_storage_service/src/server.rs`, `src/api/` | Invoicing composition. |
+| `services/document_storage_service/src/server.rs`, `src/api/`, `src/outbound/mod.rs`, `Cargo.toml` | Invoicing composition, and its customer search over CRM's company search (`src/outbound/invoicing_company_search.rs`). |
+| `apps/web/src/lib/queries/mutation-coverage.test.ts` | Cache policies for the invoicing mutations. |
 
 ## Update routine
 

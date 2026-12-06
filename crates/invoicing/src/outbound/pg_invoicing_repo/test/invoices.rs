@@ -18,7 +18,7 @@ use crate::domain::{
         NewInvoiceLine, NewRecurringService, Product, Quantity, RecurringServicePatch,
         RecurringStatus,
     },
-    ports::{InvoicingRollout, MemberAccessWriter},
+    ports::{CompanyNameSearch, InvoicingRollout, MemberAccessWriter},
     service::InvoicingServiceImpl,
 };
 
@@ -43,6 +43,19 @@ impl MemberAccessWriter for NoWriter {
         _enabled: bool,
     ) -> Result<(), InvoicingError> {
         Ok(())
+    }
+}
+
+#[async_trait::async_trait]
+impl CompanyNameSearch for NoWriter {
+    async fn companies_matching(
+        &self,
+        _team_id: Uuid,
+        _user_id: &str,
+        _term: &str,
+        _among: &[Uuid],
+    ) -> Result<Vec<Uuid>, InvoicingError> {
+        Ok(Vec::new())
     }
 }
 
@@ -108,8 +121,12 @@ impl World {
             )
             .await
             .unwrap();
-        let service =
-            InvoicingServiceImpl::new(repo.clone(), Arc::new(Rollout), Arc::new(NoWriter));
+        let service = InvoicingServiceImpl::new(
+            repo.clone(),
+            Arc::new(Rollout),
+            Arc::new(NoWriter),
+            Arc::new(NoWriter),
+        );
         Self {
             pool,
             repo,

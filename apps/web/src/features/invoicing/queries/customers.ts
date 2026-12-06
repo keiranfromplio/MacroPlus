@@ -16,6 +16,7 @@ import type {
 } from '../context/sources';
 import type { Customer, CustomerPrice, CustomerSite } from '../core/types';
 import { invoicingKeys } from './keys';
+import { replaceInAllPages } from './pages';
 import {
   createWrite,
   listOf,
@@ -23,16 +24,27 @@ import {
   readOf,
   removeFrom,
   replaceIn,
-  replaceInPages,
 } from './source-helpers';
 
-function customersQueryOptions(api: InvoicingApi, teamId: string | undefined) {
+/**
+ * The customers narrowed to `search` on the server. While a new term loads,
+ * the previous term's rows stay on screen, but never another team's.
+ */
+function customersQueryOptions(
+  api: InvoicingApi,
+  teamId: string | undefined,
+  search: string
+) {
   return infiniteQueryOptions({
-    queryKey: invoicingKeys.customers(teamId).queryKey,
+    queryKey: invoicingKeys.customers(teamId)._ctx.search(search).queryKey,
     queryFn: async ({ signal, pageParam }) =>
-      await throwOnErr(() => api.listCustomers({ signal, after: pageParam })),
+      await throwOnErr(() =>
+        api.listCustomers({ signal, after: pageParam, search })
+      ),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: nextCursorOf<Customer>,
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[2] === teamId ? previous : undefined,
     enabled: teamId !== undefined,
   });
 }
@@ -80,9 +92,12 @@ type CompanyScope = { team: string | undefined; companyId: string };
 
 export function createCustomersSource(
   api: InvoicingApi,
-  teamId: Accessor<string | undefined>
+  teamId: Accessor<string | undefined>,
+  search: Accessor<string>
 ): CustomersSource {
-  const query = useInfiniteQuery(() => customersQueryOptions(api, teamId()));
+  const query = useInfiniteQuery(() =>
+    customersQueryOptions(api, teamId(), search().trim())
+  );
   return {
     customers: listOf(query),
     // A new profile joins the newest-first list at a page only the server
@@ -125,7 +140,7 @@ export function createCustomerSource(
           invoicingKeys.customer(team, company).queryKey,
           customer
         );
-        replaceInPages(
+        replaceInAllPages(
           client,
           invoicingKeys.customers(team).queryKey,
           customer,

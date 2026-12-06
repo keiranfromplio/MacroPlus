@@ -117,6 +117,7 @@ export function eventKindLabel(kind: InvoiceEventKind): string {
     .with('approved', () => t('invoicing.eventApproved'))
     .with('sent', () => t('invoicing.eventSent'))
     .with('voided', () => t('invoicing.eventVoided'))
+    .with('recurring-synced', () => t('invoicing.eventRecurringSynced'))
     .exhaustive();
 }
 

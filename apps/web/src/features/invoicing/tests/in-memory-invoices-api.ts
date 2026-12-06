@@ -116,7 +116,7 @@ export function createInMemoryInvoices(
       id: newId('event'),
       kind,
       at: '2027-01-01T09:00:00Z',
-      actorName: 'Test Admin',
+      actorId: 'macro|admin@example.com',
       detail,
     };
     events.set(invoiceId, [...(events.get(invoiceId) ?? []), entry]);
@@ -242,6 +242,7 @@ export function createInMemoryInvoices(
         siteId: input.siteId,
         siteName: input.siteId ? lookup.siteName(input.siteId) : null,
         status: 'draft',
+        oneOff: true,
         number: null,
         issueDate: input.issueDate,
         dueDate: input.dueDate,
@@ -305,15 +306,21 @@ export function createInMemoryInvoices(
         },
         input.description
       ),
-    removeInvoiceLine: (invoiceId, version, lineId) =>
-      edit(invoiceId, version, 'line-removed', (invoice) =>
-        invoice.lines.some((line) => line.id === lineId)
+    removeInvoiceLine: (invoiceId, version, lineId) => {
+      const line = invoices
+        .find((invoice) => invoice.id === invoiceId)
+        ?.lines.find((item) => item.id === lineId);
+      // The service decides what is billed; drafting would add it back.
+      if (line?.kind === 'recurring') return fail('CONFLICT');
+      return edit(invoiceId, version, 'line-removed', (invoice) =>
+        invoice.lines.some((item) => item.id === lineId)
           ? {
               ...invoice,
-              lines: invoice.lines.filter((line) => line.id !== lineId),
+              lines: invoice.lines.filter((item) => item.id !== lineId),
             }
           : undefined
-      ),
+      );
+    },
     moveInvoiceLine: (invoiceId, version, lineId, toIndex) =>
       edit(invoiceId, version, 'lines-reordered', (invoice) => {
         const from = invoice.lines.findIndex((line) => line.id === lineId);

@@ -1,4 +1,5 @@
 import { formatLocale, t } from '@app/lib/i18n';
+import { getDisplayName, tryMacroId } from '@core/user';
 import { Button, cn } from '@ui';
 import { For, type JSX, Show } from 'solid-js';
 import { formatIsoDate } from '../core/dates';
@@ -21,6 +22,12 @@ import {
 
 const ROW =
   'flex min-h-12 min-w-0 items-center gap-3 border-b border-edge-divider px-3 py-2';
+
+/** Who made a change: a member's name, or automatic for the drafting job. */
+function actorName(actorId: string | null): string {
+  const id = actorId === null ? undefined : tryMacroId(actorId);
+  return getDisplayName(id) || t('invoicing.actorSystem');
+}
 
 /** Status is shown the same for every state the service may send. */
 export function StatusBadge(props: { status: InvoiceStatus }) {
@@ -190,7 +197,7 @@ export function ActivityTrail(props: { events: InvoiceEvent[] }) {
             <span class="text-xs text-ink-muted">
               {new Date(event.at).toLocaleString(locale)}
               {' · '}
-              {event.actorName ?? t('invoicing.actorSystem')}
+              {actorName(event.actorId)}
             </span>
           </li>
         )}

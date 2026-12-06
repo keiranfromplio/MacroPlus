@@ -212,10 +212,7 @@ fn number_prefix(value: &str) -> Result<String, InvoicingError> {
 }
 
 /// An optional email address, stored lowercased.
-fn email_address(
-    field: &str,
-    value: Option<String>,
-) -> Result<Option<String>, InvoicingError> {
+fn email_address(field: &str, value: Option<String>) -> Result<Option<String>, InvoicingError> {
     let Some(address) = optional_short(field, value)? else {
         return Ok(None);
     };

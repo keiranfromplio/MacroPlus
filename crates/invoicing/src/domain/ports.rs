@@ -6,8 +6,8 @@ use macro_user_id::user_id::MacroUserIdStr;
 use uuid::Uuid;
 
 use crate::domain::models::{
-    Customer, CustomerPage, CustomerPrice, CustomerQuery, CustomerSite, InvoicingError,
-    InvoicingSettings, MemberAccess, Product, ProductPage, ProductQuery, TaxRate,
+    Customer, CustomerPage, CustomerPrice, CustomerQuery, CustomerSite, CustomerStatus,
+    InvoicingError, InvoicingSettings, MemberAccess, Product, ProductPage, ProductQuery, TaxRate,
 };
 
 /// Whether invoicing (`enable-invoicing`) is rolled out to a person.
@@ -34,6 +34,23 @@ pub trait MemberAccessWriter: Send + Sync {
         member: &str,
         enabled: bool,
     ) -> Result<(), InvoicingError>;
+}
+
+/// Finds CRM companies by name. CRM owns company names (`crm_companies`),
+/// so the search runs there, under CRM's own access rule.
+/// `async_trait` so the service can hold it as `Arc<dyn CompanyNameSearch>`.
+#[async_trait::async_trait]
+pub trait CompanyNameSearch: Send + Sync {
+    /// Of `among`, companies of `team_id`, those whose name or domain holds
+    /// `term`, ignoring case. Refuses ([`InvoicingError::AccessDenied`]) a
+    /// `user_id` who may not use the team's CRM.
+    async fn companies_matching(
+        &self,
+        team_id: Uuid,
+        user_id: &str,
+        term: &str,
+        among: &[Uuid],
+    ) -> Result<Vec<Uuid>, InvoicingError>;
 }
 
 /// A change computed from a row's current state, inside the repository's
@@ -158,6 +175,15 @@ pub trait InvoicingRepository: Send + Sync + 'static {
         team_id: Uuid,
         query: &CustomerQuery,
     ) -> impl Future<Output = Result<CustomerPage, InvoicingError>> + Send;
+
+    /// The companies of the team's newest customers, at most `limit`, with
+    /// `status` when given.
+    fn customer_company_ids(
+        &self,
+        team_id: Uuid,
+        status: Option<CustomerStatus>,
+        limit: u16,
+    ) -> impl Future<Output = Result<Vec<Uuid>, InvoicingError>> + Send;
 
     /// One customer.
     fn customer(

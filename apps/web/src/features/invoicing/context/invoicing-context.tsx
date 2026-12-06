@@ -32,7 +32,11 @@ export type InvoicingContext = {
    * is not empty. Callers that only write omit it.
    */
   createProducts(search?: Accessor<string>): ProductsSource;
-  createCustomers(): CustomersSource;
+  /**
+   * Companies with a billing profile, narrowed on the server to `search`
+   * (the CRM company's name or domain) when it is not empty.
+   */
+  createCustomers(search?: Accessor<string>): CustomersSource;
   createCustomer(companyId: Accessor<string>): CustomerSource;
   createSites(companyId: Accessor<string>): SitesSource;
   createCustomerPrices(companyId: Accessor<string>): CustomerPricesSource;

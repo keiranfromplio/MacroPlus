@@ -656,6 +656,16 @@ export const billingCustomerRoute = defineRoute({
   }),
 });
 
+/** An invoice opened from a customer's Invoices sub-tab; closing returns there. */
+export const billingCustomerInvoiceRoute = defineRoute({
+  id: 'billing-customer-invoice',
+  path: 'customers/:customerId/invoices/:invoiceId',
+  params: z.object({
+    customerId: z.string().uuid(),
+    invoiceId: z.string().uuid(),
+  }),
+});
+
 export const billingInvoiceRoute = defineRoute({
   id: 'billing-invoice',
   path: 'invoices/:invoiceId',

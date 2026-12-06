@@ -1,10 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import {
-  companiesWithoutBilling,
-  filterArchivedProducts,
-  filterCustomers,
-} from './search';
+import { companiesWithoutBilling, filterArchivedProducts } from './search';
 import type { Customer, Product } from './types';
 
 const customer = (
@@ -22,32 +18,6 @@ const customer = (
   invoicePerSite: false,
   status: 'active',
   ...extra,
-});
-
-describe('filterCustomers', () => {
-  const customers = [
-    customer('1', 'Northwind Traders', {
-      billingEmailsTo: ['ap@northwind.example'],
-    }),
-    customer('2', 'Southwind Ltd', { taxNumber: 'GB123' }),
-  ];
-
-  it('needs every term, in any order, across name, tax number and emails', () => {
-    expect(filterCustomers(customers, 'wind').map((c) => c.companyId)).toEqual([
-      '1',
-      '2',
-    ]);
-    expect(
-      filterCustomers(customers, 'traders north').map((c) => c.companyId)
-    ).toEqual(['1']);
-    expect(
-      filterCustomers(customers, 'ap@north').map((c) => c.companyId)
-    ).toEqual(['1']);
-    expect(
-      filterCustomers(customers, 'gb123 wind').map((c) => c.companyId)
-    ).toEqual(['2']);
-    expect(filterCustomers(customers, '  ')).toHaveLength(2);
-  });
 });
 
 describe('filterArchivedProducts', () => {

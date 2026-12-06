@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, team_id, company_id, billing_email_to, billing_email_cc, billing_address,\n                  tax_number, due_day, invoice_per_site, status, xero_contact_id, created_at,\n                  updated_at\n           FROM invoicing_customers\n           WHERE team_id = $1\n             AND (created_at, id) < (COALESCE($2::timestamptz, 'infinity'),\n                                     COALESCE($3::uuid, 'ffffffff-ffff-ffff-ffff-ffffffffffff'))\n             AND ($4::text IS NULL OR status = $4)\n           ORDER BY created_at DESC, id DESC\n           LIMIT $5",
+  "query": "SELECT id, team_id, company_id, billing_email_to, billing_email_cc, billing_address,\n                  tax_number, due_day, invoice_per_site, status, xero_contact_id, created_at,\n                  updated_at\n           FROM invoicing_customers\n           WHERE team_id = $1\n             AND (created_at, id) < (COALESCE($2::timestamptz, 'infinity'),\n                                     COALESCE($3::uuid, 'ffffffff-ffff-ffff-ffff-ffffffffffff'))\n             AND ($4::text IS NULL OR status = $4)\n             AND ($6::uuid[] IS NULL OR company_id = ANY($6))\n           ORDER BY created_at DESC, id DESC\n           LIMIT $5",
   "describe": {
     "columns": [
       {
@@ -75,7 +75,8 @@
         "Timestamptz",
         "Uuid",
         "Text",
-        "Int8"
+        "Int8",
+        "UuidArray"
       ]
     },
     "nullable": [
@@ -94,5 +95,5 @@
       false
     ]
   },
-  "hash": "187262a2a94d5ced4fb76164abf0a17c0208eb11e176a37b78ef4541789243c9"
+  "hash": "330862f72b168f404bc2ca5a04c29871fbc64f8fd0bf03fa222970c6377c1cd1"
 }

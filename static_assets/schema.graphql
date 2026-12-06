@@ -14409,9 +14409,10 @@ type Invoicing {
 	"""
 	product(id: ID!): InvoicingProduct!
 	"""
-	A page of the team's customers, newest first.
+	A page of the team's customers, newest first. `search` matches the
+	CRM company's name or domain, ignoring case, and needs CRM access.
 	"""
-	customers(status: InvoicingCustomerStatus, after: String, limit: Int): InvoicingCustomerPage!
+	customers(status: InvoicingCustomerStatus, search: String, after: String, limit: Int): InvoicingCustomerPage!
 	"""
 	One customer.
 	"""

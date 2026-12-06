@@ -1,5 +1,6 @@
 import { useNavigate, useParams } from '@app/lib/split-router';
 import {
+  billingCustomerInvoiceRoute,
   billingCustomerRoute,
   billingInvoiceRoute,
   billingRoute,
@@ -33,10 +34,13 @@ export function createBillingNavigation(): BillingNavigation {
       ? params.tab
       : DEFAULT_INVOICING_TAB;
   };
-  const section = () =>
-    params.section && isCustomerSection(params.section)
+  const section = () => {
+    // An invoice under a customer was opened from its Invoices sub-tab.
+    if (params.customerId && params.invoiceId) return 'invoices';
+    return params.section && isCustomerSection(params.section)
       ? params.section
       : DEFAULT_CUSTOMER_SECTION;
+  };
 
   const openCustomerSection = (
     customerId: string,
@@ -86,16 +90,29 @@ export function createBillingNavigation(): BillingNavigation {
       const customerId = params.customerId;
       if (customerId) openCustomerSection(customerId, next, true);
     },
-    openInvoice: (invoiceId) =>
+    openInvoice: (invoiceId) => {
+      const customerId = params.customerId;
       fireAndForget(
-        navigate({ route: billingInvoiceRoute, params: { invoiceId } }),
+        customerId
+          ? navigate({
+              route: billingCustomerInvoiceRoute,
+              params: { customerId, invoiceId },
+            })
+          : navigate({ route: billingInvoiceRoute, params: { invoiceId } }),
         'invoicing.navigate'
-      ),
-    closeInvoice: () =>
+      );
+    },
+    closeInvoice: () => {
+      const customerId = params.customerId;
+      if (customerId) {
+        openCustomerSection(customerId, 'invoices', false);
+        return;
+      }
       fireAndForget(
         navigate({ route: billingTabRoute, params: { tab: 'invoices' } }),
         'invoicing.navigate'
-      ),
+      );
+    },
     closeCustomer: () =>
       fireAndForget(
         navigate({ route: billingRoute }, { replace: false }),

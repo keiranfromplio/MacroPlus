@@ -152,7 +152,18 @@ export function InvoiceLineRow(props: {
           >
             ↓
           </Button>
-          <Button variant="ghost" size="sm" onClick={props.onRemove}>
+          {/* A recurring line follows its service; the server refuses it. */}
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={origin() !== null}
+            title={
+              origin() !== null
+                ? t('invoicing.recurringLineRemoveHint')
+                : undefined
+            }
+            onClick={props.onRemove}
+          >
             {t('invoicing.remove')}
           </Button>
         </div>
@@ -173,6 +184,9 @@ export function InvoiceLineRow(props: {
                   {t('invoicing.handEdited')}
                 </span>
               </Show>
+              <span class="text-ink-muted">
+                {t('invoicing.recurringLineRemoveHint')}
+              </span>
               <Show when={needsReset()}>
                 <Button variant="ghost" size="sm" onClick={props.onReset}>
                   {t('invoicing.resetToServicePrice', {

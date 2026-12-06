@@ -9,6 +9,7 @@ pub mod docx_export;
 pub mod entity_mutation;
 pub mod event_stream;
 pub mod filed_items;
+pub mod invoicing_company_search;
 pub mod invoicing_member_access;
 pub mod passwords_access;
 pub mod passwords_channels;

@@ -19,11 +19,12 @@ use crate::domain::{
     invoices::InvoiceService,
     models::{
         Customer, CustomerPage, CustomerPatch, CustomerPrice, CustomerQuery, CustomerSite,
-        InvoicingError, InvoicingSettings, MAX_CUSTOMER_PRICES, MAX_SITES, MAX_TAX_RATES,
-        MemberAccess, NewCustomer, NewCustomerSite, NewProduct, NewTaxRate, Product, ProductPage,
-        ProductPatch, ProductQuery, SettingsPatch, SitePatch, TaxRate, TaxRatePatch, record_team,
+        InvoicingError, InvoicingSettings, MAX_CUSTOMER_PRICES, MAX_SEARCHED_CUSTOMERS, MAX_SITES,
+        MAX_TAX_RATES, MemberAccess, NewCustomer, NewCustomerSite, NewProduct, NewTaxRate, Product,
+        ProductPage, ProductPatch, ProductQuery, SettingsPatch, SitePatch, TaxRate, TaxRatePatch,
+        record_team,
     },
-    ports::{InvoicingRepository, InvoicingRollout, MemberAccessWriter},
+    ports::{CompanyNameSearch, InvoicingRepository, InvoicingRollout, MemberAccessWriter},
     pricing::{PriceLevels, ResolvedPrice, resolve_unit_price},
 };
 
@@ -264,6 +265,7 @@ pub struct InvoicingServiceImpl<R> {
     pub(crate) repo: R,
     rollout: Arc<dyn InvoicingRollout>,
     access_writer: Arc<dyn MemberAccessWriter>,
+    company_search: Arc<dyn CompanyNameSearch>,
 }
 
 impl<R: InvoicingRepository> InvoicingServiceImpl<R> {
@@ -272,11 +274,13 @@ impl<R: InvoicingRepository> InvoicingServiceImpl<R> {
         repo: R,
         rollout: Arc<dyn InvoicingRollout>,
         access_writer: Arc<dyn MemberAccessWriter>,
+        company_search: Arc<dyn CompanyNameSearch>,
     ) -> Self {
         Self {
             repo,
             rollout,
             access_writer,
+            company_search,
         }
     }
 
@@ -589,7 +593,29 @@ impl<R: InvoicingRepository + InvoiceRepository> InvoicingService for InvoicingS
         query: CustomerQuery,
     ) -> Result<CustomerPage, InvoicingError> {
         self.admit(team).await?;
-        let query = query.validated()?;
+        let mut query = query.validated()?;
+        let term = query
+            .search
+            .as_deref()
+            .map(str::trim)
+            .filter(|term| !term.is_empty());
+        // CRM owns the names: it narrows the team's customers' companies to
+        // those matching, and the page is read among them.
+        if let Some(term) = term {
+            let user = team.member().ok_or(InvoicingError::AccessDenied)?;
+            let among = self
+                .repo
+                .customer_company_ids(team.team_id(), query.status, MAX_SEARCHED_CUSTOMERS)
+                .await?;
+            let matching = if among.is_empty() {
+                among
+            } else {
+                self.company_search
+                    .companies_matching(team.team_id(), user.as_ref(), term, &among)
+                    .await?
+            };
+            query.company_ids = Some(matching);
+        }
         let page = self.repo.customers(team.team_id(), &query).await?;
         record_count(page.customers.len());
         Ok(page)

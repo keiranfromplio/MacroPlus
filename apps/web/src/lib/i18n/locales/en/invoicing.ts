@@ -280,6 +280,12 @@ export default {
   lineText: 'Text',
   linePeriod: 'Covers {{start}} to {{end}}',
   handEdited: 'Edited by hand',
+  scheduledDraftHeaderHint:
+    'This draft was made from recurring services, so only its due date can change.',
+  serviceProductFixed:
+    'To bill another product, end this service and add a new one.',
+  recurringLineRemoveHint:
+    'To remove this line, change or end its recurring service.',
   resetToServicePrice: 'Reset to service price ({{price}})',
   dragLine: 'Drag to reorder',
   moveLineUp: 'Move line up',
@@ -298,4 +304,5 @@ export default {
   eventApproved: 'Approved',
   eventSent: 'Sent',
   eventVoided: 'Voided',
+  eventRecurringSynced: 'Recurring lines updated',
 };

@@ -18,8 +18,6 @@ import { createGraphqlInvoicesApi } from './queries/graphql-invoices-api';
 /** Built once per mounted Billing view, under its owner. */
 export function createProductionInvoicingContext(): InvoicingContext {
   const team = useCurrentTeamQuery();
-  // Step 2's `InvoicesApi` is not wired to a service yet: see
-  // `queries/graphql-invoices-api.ts`, the one place to connect it.
   const api = {
     ...createGraphqlInvoicingApi(getGraphqlSoupClient),
     ...createGraphqlInvoicesApi(getGraphqlSoupClient),

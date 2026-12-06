@@ -126,12 +126,12 @@ query InvoicingProducts($search: String, $after: String, $limit: Int) {
   }
 }
 
-query InvoicingCustomers($after: String, $limit: Int) {
+query InvoicingCustomers($search: String, $after: String, $limit: Int) {
   user {
     id
     invoicing {
       teamId
-      customers(after: $after, limit: $limit) {
+      customers(search: $search, after: $after, limit: $limit) {
         items {
           ...InvoicingCustomerFields
         }
@@ -276,4 +276,283 @@ mutation SetInvoicingCustomerPrice(
 
 mutation RemoveInvoicingCustomerPrice($customerId: ID!, $productId: ID!) {
   removeInvoicingCustomerPrice(customerId: $customerId, productId: $productId)
+}
+
+# Recurring services and draft invoices (step 2). An invoice names its
+# customer's billing profile, not the CRM company, so the adapter reads the
+# profile (`InvoicingCustomerContext`) for the company, site names and the
+# prices a recurring line would follow.
+
+fragment InvoicingRecurringServiceFields on InvoicingRecurringService {
+  id
+  customerId
+  siteId
+  productId
+  description
+  quantityMilli
+  priceOverrideMinor
+  intervalMonths
+  billInAdvance
+  startDate
+  endDate
+  status
+}
+
+fragment InvoicingInvoiceLineFields on InvoicingInvoiceLine {
+  id
+  position
+  kind
+  siteId
+  recurringServiceId
+  periodStart
+  periodEnd
+  productId
+  description
+  quantityMilli
+  unitPriceMinor
+  taxRateId
+  handEdited
+}
+
+fragment InvoicingInvoiceFields on InvoicingInvoice {
+  id
+  customerId
+  siteId
+  status
+  oneOff
+  issueDate
+  dueDate
+  currency
+  totalMinor
+  rowVersion
+}
+
+fragment InvoicingInvoiceWithLinesFields on InvoicingInvoice {
+  ...InvoicingInvoiceFields
+  lines {
+    ...InvoicingInvoiceLineFields
+  }
+}
+
+query InvoicingProduct($id: ID!) {
+  user {
+    id
+    invoicing {
+      teamId
+      product(id: $id) {
+        ...InvoicingProductFields
+      }
+    }
+  }
+}
+
+query InvoicingCompanyRecurringServices($companyId: ID!) {
+  user {
+    id
+    invoicing {
+      teamId
+      companyCustomer(companyId: $companyId) {
+        id
+        recurringServices {
+          ...InvoicingRecurringServiceFields
+        }
+      }
+    }
+  }
+}
+
+query InvoicingCustomerContext($customerId: ID!) {
+  user {
+    id
+    invoicing {
+      teamId
+      customer(id: $customerId) {
+        ...InvoicingCustomerFields
+        sites {
+          ...InvoicingSiteFields
+        }
+        prices {
+          ...InvoicingCustomerPriceFields
+        }
+        recurringServices {
+          ...InvoicingRecurringServiceFields
+        }
+      }
+    }
+  }
+}
+
+query InvoicingInvoices(
+  $customerId: ID
+  $status: InvoicingInvoiceStatus
+  $issuedFrom: String
+  $issuedTo: String
+  $after: String
+  $limit: Int
+) {
+  user {
+    id
+    invoicing {
+      teamId
+      invoices(
+        customerId: $customerId
+        status: $status
+        issuedFrom: $issuedFrom
+        issuedTo: $issuedTo
+        after: $after
+        limit: $limit
+      ) {
+        items {
+          ...InvoicingInvoiceFields
+        }
+        nextCursor
+      }
+    }
+  }
+}
+
+query InvoicingInvoice($id: ID!) {
+  user {
+    id
+    invoicing {
+      teamId
+      invoice(id: $id) {
+        ...InvoicingInvoiceWithLinesFields
+      }
+    }
+  }
+}
+
+query InvoicingInvoiceEvents($id: ID!) {
+  user {
+    id
+    invoicing {
+      teamId
+      invoice(id: $id) {
+        id
+        lines {
+          id
+          description
+        }
+        events {
+          id
+          kind
+          actorUserId
+          lineId
+          createdAt
+        }
+      }
+    }
+  }
+}
+
+mutation CreateInvoicingRecurringService(
+  $input: CreateInvoicingRecurringServiceInput!
+) {
+  createInvoicingRecurringService(input: $input) {
+    ...InvoicingRecurringServiceFields
+  }
+}
+
+mutation UpdateInvoicingRecurringService(
+  $id: ID!
+  $input: UpdateInvoicingRecurringServiceInput!
+) {
+  updateInvoicingRecurringService(id: $id, input: $input) {
+    ...InvoicingRecurringServiceFields
+  }
+}
+
+mutation CreateInvoicingOneOffInvoice(
+  $input: CreateInvoicingOneOffInvoiceInput!
+) {
+  createInvoicingOneOffInvoice(input: $input) {
+    ...InvoicingInvoiceWithLinesFields
+  }
+}
+
+mutation UpdateInvoicingInvoiceHeader(
+  $id: ID!
+  $rowVersion: Int!
+  $input: UpdateInvoicingInvoiceHeaderInput!
+) {
+  updateInvoicingInvoiceHeader(id: $id, rowVersion: $rowVersion, input: $input) {
+    ...InvoicingInvoiceWithLinesFields
+  }
+}
+
+mutation DeleteInvoicingDraft($id: ID!, $rowVersion: Int!) {
+  deleteInvoicingDraft(id: $id, rowVersion: $rowVersion)
+}
+
+mutation AddInvoicingInvoiceLine(
+  $invoiceId: ID!
+  $rowVersion: Int!
+  $input: AddInvoicingInvoiceLineInput!
+) {
+  addInvoicingInvoiceLine(
+    invoiceId: $invoiceId
+    rowVersion: $rowVersion
+    input: $input
+  ) {
+    ...InvoicingInvoiceWithLinesFields
+  }
+}
+
+mutation UpdateInvoicingInvoiceLine(
+  $invoiceId: ID!
+  $lineId: ID!
+  $rowVersion: Int!
+  $input: UpdateInvoicingInvoiceLineInput!
+) {
+  updateInvoicingInvoiceLine(
+    invoiceId: $invoiceId
+    lineId: $lineId
+    rowVersion: $rowVersion
+    input: $input
+  ) {
+    ...InvoicingInvoiceWithLinesFields
+  }
+}
+
+mutation RemoveInvoicingInvoiceLine(
+  $invoiceId: ID!
+  $lineId: ID!
+  $rowVersion: Int!
+) {
+  removeInvoicingInvoiceLine(
+    invoiceId: $invoiceId
+    lineId: $lineId
+    rowVersion: $rowVersion
+  ) {
+    ...InvoicingInvoiceWithLinesFields
+  }
+}
+
+mutation ReorderInvoicingInvoiceLines(
+  $invoiceId: ID!
+  $rowVersion: Int!
+  $lineIds: [ID!]!
+) {
+  reorderInvoicingInvoiceLines(
+    invoiceId: $invoiceId
+    rowVersion: $rowVersion
+    lineIds: $lineIds
+  ) {
+    ...InvoicingInvoiceWithLinesFields
+  }
+}
+
+mutation ResetInvoicingInvoiceLine(
+  $invoiceId: ID!
+  $lineId: ID!
+  $rowVersion: Int!
+) {
+  resetInvoicingInvoiceLine(
+    invoiceId: $invoiceId
+    lineId: $lineId
+    rowVersion: $rowVersion
+  ) {
+    ...InvoicingInvoiceWithLinesFields
+  }
 }

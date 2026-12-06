@@ -237,7 +237,14 @@ export function createInMemoryInvoicingApi(seed: InMemorySeed = {}) {
       }),
 
     listCustomers: (options) =>
-      guarded(() => done(pageOf(customers, options, pageSize))),
+      guarded(() => {
+        // The server matches the CRM company's name (or domain), ignoring case.
+        const term = options?.search?.trim().toLowerCase() ?? '';
+        const matching = term
+          ? customers.filter((c) => c.companyName.toLowerCase().includes(term))
+          : customers;
+        return done(pageOf(matching, options, pageSize));
+      }),
     getCustomer: (companyId) =>
       guarded(() =>
         done(customers.find((c) => c.companyId === companyId) ?? null)

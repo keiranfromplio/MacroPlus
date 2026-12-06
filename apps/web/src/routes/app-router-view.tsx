@@ -114,6 +114,7 @@ import {
   appRoute,
   authRoute,
   baseRoute,
+  billingCustomerInvoiceRoute,
   billingCustomerRoute,
   billingInvoiceRoute,
   billingRoute,
@@ -415,6 +416,7 @@ export function appRouteElements(): JSX.Element {
         <Route definition={passwordsRoute} component={PasswordsRouteView} />
         <Route definition={billingRoute} component={BillingRouteView}>
           <Route definition={billingTabRoute} />
+          <Route definition={billingCustomerInvoiceRoute} />
           <Route definition={billingCustomerRoute} />
           <Route definition={billingInvoiceRoute} />
         </Route>

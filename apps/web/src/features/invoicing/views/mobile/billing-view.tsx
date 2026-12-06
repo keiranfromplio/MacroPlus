@@ -49,10 +49,25 @@ export function MobileBillingView(props: { nav: BillingNavigation }) {
                     keyed
                   >
                     {(companyId) => (
-                      <MobileCustomerView
-                        companyId={companyId}
-                        nav={props.nav}
-                      />
+                      // An invoice opened from the customer's Invoices
+                      // sub-tab stays under the customer and returns to it.
+                      <Show
+                        when={props.nav.invoiceId}
+                        fallback={
+                          <MobileCustomerView
+                            companyId={companyId}
+                            nav={props.nav}
+                          />
+                        }
+                        keyed
+                      >
+                        {(invoiceId) => (
+                          <MobileInvoiceView
+                            invoiceId={invoiceId}
+                            onClose={props.nav.closeInvoice}
+                          />
+                        )}
+                      </Show>
                     )}
                   </Show>
                 </EnabledGate>

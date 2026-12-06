@@ -88,11 +88,17 @@ export type Invoice = InvoiceSummary & {
    * service refuses a stale one (`CONFLICT`) instead of overwriting.
    */
   version: number;
+  /**
+   * Drafted by a person with its own dates. The month's open draft is not:
+   * only its due date changes, its issue date and site stay.
+   */
+  oneOff: boolean;
   lines: InvoiceLine[];
 };
 
 export const INVOICE_EVENT_KINDS = [
   'drafted',
+  'recurring-synced',
   'header-edited',
   'line-added',
   'line-edited',
@@ -111,8 +117,8 @@ export type InvoiceEvent = {
   kind: InvoiceEventKind;
   /** When it happened, an ISO 8601 instant. */
   at: string;
-  /** Who did it; null when the daily job did. */
-  actorName: string | null;
+  /** The user id of who did it; null when the daily job did. */
+  actorId: string | null;
   /** A short note, such as a line's description; empty when there is none. */
   detail: string;
 };

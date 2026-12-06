@@ -2,6 +2,15 @@
 
 export const entityResolverSchema = {
   CompleteMutationRoot: {
+    addInvoicingInvoiceLine: {
+      targets: ['InvoicingInvoice'],
+      argumentPaths: [
+        ['input', 'productId'],
+        ['input', 'siteId'],
+        ['input', 'taxRateId'],
+        ['invoiceId'],
+      ],
+    },
     addPropertyOption: {
       targets: ['GraphqlPropertyOption'],
       argumentPaths: [
@@ -17,9 +26,24 @@ export const entityResolverSchema = {
       targets: ['InvoicingCustomer'],
       argumentPaths: [['input', 'companyId']],
     },
+    createInvoicingOneOffInvoice: {
+      targets: ['InvoicingInvoice'],
+      argumentPaths: [
+        ['input', 'customerId'],
+        ['input', 'siteId'],
+      ],
+    },
     createInvoicingProduct: {
       targets: ['InvoicingProduct'],
       argumentPaths: [['input', 'taxRateId']],
+    },
+    createInvoicingRecurringService: {
+      targets: ['InvoicingRecurringService'],
+      argumentPaths: [
+        ['input', 'customerId'],
+        ['input', 'productId'],
+        ['input', 'siteId'],
+      ],
     },
     createInvoicingSite: {
       targets: ['InvoicingSite'],
@@ -35,6 +59,10 @@ export const entityResolverSchema = {
         ['input', 'id'],
         ['input', 'sharedTeamId'],
       ],
+    },
+    ensureInvoicingOpenDraft: {
+      targets: ['InvoicingInvoice'],
+      argumentPaths: [['customerId'], ['siteId']],
     },
     markEmailThreadSeen: {
       targets: ['GraphqlSoupEmailThread'],
@@ -56,9 +84,21 @@ export const entityResolverSchema = {
       targets: ['GraphqlChannelActivity'],
       argumentPaths: [['input', 'channelId']],
     },
+    removeInvoicingInvoiceLine: {
+      targets: ['InvoicingInvoice'],
+      argumentPaths: [['invoiceId'], ['lineId']],
+    },
     renamePasswordFolder: {
       targets: ['PasswordFolder'],
       argumentPaths: [['folderId'], ['vaultId']],
+    },
+    reorderInvoicingInvoiceLines: {
+      targets: ['InvoicingInvoice'],
+      argumentPaths: [['invoiceId']],
+    },
+    resetInvoicingInvoiceLine: {
+      targets: ['InvoicingInvoice'],
+      argumentPaths: [['invoiceId'], ['lineId']],
     },
     resolveEmailMessageOperation: {
       targets: ['GraphqlSoupEmailThread'],
@@ -119,9 +159,26 @@ export const entityResolverSchema = {
       targets: ['InvoicingCustomer'],
       argumentPaths: [['id']],
     },
+    updateInvoicingInvoiceHeader: {
+      targets: ['InvoicingInvoice'],
+      argumentPaths: [['id'], ['input', 'siteId']],
+    },
+    updateInvoicingInvoiceLine: {
+      targets: ['InvoicingInvoice'],
+      argumentPaths: [
+        ['input', 'siteId'],
+        ['input', 'taxRateId'],
+        ['invoiceId'],
+        ['lineId'],
+      ],
+    },
     updateInvoicingProduct: {
       targets: ['InvoicingProduct'],
       argumentPaths: [['id'], ['input', 'taxRateId']],
+    },
+    updateInvoicingRecurringService: {
+      targets: ['InvoicingRecurringService'],
+      argumentPaths: [['id'], ['input', 'siteId']],
     },
     updateInvoicingSite: {
       targets: ['InvoicingSite'],
@@ -213,8 +270,20 @@ export const entityResolverSchema = {
       targets: ['InvoicingCustomer'],
       argumentPaths: [['id']],
     },
+    invoice: {
+      targets: ['InvoicingInvoice'],
+      argumentPaths: [['id']],
+    },
+    openDraft: {
+      targets: ['InvoicingInvoice'],
+      argumentPaths: [['customerId'], ['siteId']],
+    },
     product: {
       targets: ['InvoicingProduct'],
+      argumentPaths: [['id']],
+    },
+    recurringService: {
+      targets: ['InvoicingRecurringService'],
       argumentPaths: [['id']],
     },
   },
@@ -253,7 +322,9 @@ export type GeneratedEntityResolverTarget =
   | 'GraphqlSoupReminder'
   | 'GraphqlSoupTeam'
   | 'InvoicingCustomer'
+  | 'InvoicingInvoice'
   | 'InvoicingProduct'
+  | 'InvoicingRecurringService'
   | 'InvoicingSite'
   | 'InvoicingTaxRate'
   | 'PasswordFolder'
@@ -265,6 +336,7 @@ export type GeneratedEntityResolverArgumentPath =
   | readonly ['agentAccountId']
   | readonly ['agentId']
   | readonly ['companyId']
+  | readonly ['customerId']
   | readonly ['folderId']
   | readonly ['id']
   | readonly ['initiativeId']
@@ -277,15 +349,20 @@ export type GeneratedEntityResolverArgumentPath =
   | readonly ['input', 'labelId']
   | readonly ['input', 'messageId']
   | readonly ['input', 'optionId']
+  | readonly ['input', 'productId']
   | readonly ['input', 'propertyDefinitionId']
   | readonly ['input', 'sharedTeamId']
   | readonly ['input', 'sharing', 'teamId']
+  | readonly ['input', 'siteId']
   | readonly ['input', 'taxRateId']
   | readonly ['input', 'threadId']
   | readonly ['input', 'value', 'entityReference', 'specificMessageId']
   | readonly ['input', 'value', 'selectOption']
+  | readonly ['invoiceId']
   | readonly ['itemId']
+  | readonly ['lineId']
   | readonly ['parentId']
   | readonly ['requestId']
   | readonly ['sessionId']
+  | readonly ['siteId']
   | readonly ['vaultId'];

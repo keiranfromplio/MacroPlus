@@ -14,10 +14,22 @@ prices are tax-exclusive.
   `queries/graphql-api.ts`, the one place the feature's types meet the
   GraphQL schema (company-keyed customers, CRM company names, keyset pages).
   Do not add a fallback.
-- `queries/graphql-invoices-api.ts` is the unwired seam for recurring services
-  and invoices (step 2): every method answers `UNAVAILABLE` until the service
-  has them. Wire it there only; `context/invoices-api.ts` is the contract and
-  `tests/in-memory-invoices-api.ts` the in-memory twin.
+- `queries/graphql-invoices-api.ts` maps recurring services and invoices
+  (step 2) to the schema; `context/invoices-api.ts` is the contract and
+  `tests/in-memory-invoices-api.ts` its in-memory twin. It reconciles the two
+  shapes, not the UI: events arrive newest first and are reversed, a line
+  move sends the whole order (`reorderInvoicingInvoiceLines`), services are
+  read per customer, a line's service price is derived (service override,
+  else customer price, else product price), and invoices have no number yet.
+- The server refuses removing a recurring line (`CONFLICT`), changing a
+  saved service's product, and a scheduled draft's issue date or site; the
+  UI disables those with a hint. A line's empty tax means the product's or
+  team's default, not no tax.
+- Customer search is the service's `search` argument (CRM company name or
+  domain, needs CRM access), debounced; the Invoices customer filter lists
+  only companies with a billing profile, through the same search.
+- An invoice opened from a customer's Invoices sub-tab lives under the
+  customer route (`billingCustomerInvoiceRoute`) and closes back to it.
 - Billing is gated on the settings `enabled` flag in the UI (the service does
   not gate customers or products). Turning it on needs a currency and a time
   zone saved; the service's refusal is shown beside the switch.

@@ -88,6 +88,8 @@ pub const MAX_TEXT_CHARS: usize = 4000;
 pub const MAX_EMAILS: usize = 20;
 /// Largest page of products or customers.
 pub const MAX_PAGE_SIZE: u16 = 200;
+/// Most customers a name search looks through, newest first.
+pub const MAX_SEARCHED_CUSTOMERS: u16 = 10_000;
 /// Most tax rates a team keeps.
 pub const MAX_TAX_RATES: usize = 200;
 /// Most sites one customer has.

@@ -50,6 +50,15 @@ export type InvoicingProductsOptions = InvoicingPageOptions & {
   search?: string;
 };
 
+/** What a customer page can be narrowed to. */
+export type InvoicingCustomersOptions = InvoicingPageOptions & {
+  /**
+   * Matches the CRM company's name or domain, ignoring case, on the server;
+   * absent or blank lists everything.
+   */
+  search?: string;
+};
+
 /** One page of a list; `nextCursor` is null on the last. */
 export type InvoicingPage<T> = { items: T[]; nextCursor: string | null };
 
@@ -94,9 +103,12 @@ export type InvoicingApi = {
   updateProduct(id: string, input: ProductInput): InvoicingCall<Product>;
   setProductArchived(id: string, archived: boolean): InvoicingCall<Product>;
 
-  /** A page of companies with a billing profile, newest first, with their CRM names. */
+  /**
+   * A page of companies with a billing profile, newest first, with their CRM
+   * names. A search narrows every customer on the server.
+   */
   listCustomers(
-    options?: InvoicingPageOptions
+    options?: InvoicingCustomersOptions
   ): InvoicingCall<InvoicingPage<Customer>>;
   /** Null when the company has no billing profile. */
   getCustomer(

@@ -1,3 +1,4 @@
+import { debouncedDependent } from '@core/util/debounce';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { type Accessor, createMemo, createSignal } from 'solid-js';
 import { createStore } from 'solid-js/store';
@@ -21,6 +22,7 @@ import {
 } from '../core/invoices';
 import type { CompanyRef, CustomerSite } from '../core/types';
 import { createDraftForm, type DraftForm } from './draft-form';
+import { PRODUCT_SEARCH_DEBOUNCE_MS } from './product-search';
 import { type ReadView, readView } from './read-state';
 
 export type InvoicesPage = {
@@ -129,11 +131,21 @@ export type CustomerFilterPicker = {
   isError: Accessor<boolean>;
 };
 
-/** The customer filter's picker: CRM companies, searched on the server. */
+/**
+ * The customer filter's picker: only companies with a billing profile, the
+ * others have no invoices. The server matches the company's name or domain.
+ */
 export function createCustomerFilterPicker(): CustomerFilterPicker {
   const [isOpen, setOpen] = createSignal(false);
   const [search, setSearch] = createSignal('');
-  const companies = useInvoicingContext().createCompanyPicker(search);
+  const term = debouncedDependent(search, PRODUCT_SEARCH_DEBOUNCE_MS);
+  const customers = useInvoicingContext().createCustomers(term).customers;
+  const companies = createMemo<CompanyRef[]>(() =>
+    (customers.data() ?? []).map((customer) => ({
+      id: customer.companyId,
+      name: customer.companyName,
+    }))
+  );
   return {
     isOpen,
     open: () => setOpen(true),
@@ -143,9 +155,9 @@ export function createCustomerFilterPicker(): CustomerFilterPicker {
     },
     search,
     setSearch,
-    companies: companies.companies,
-    isLoading: companies.isLoading,
-    isError: companies.isError,
+    companies,
+    isLoading: customers.isPending,
+    isError: customers.isError,
   };
 }
 

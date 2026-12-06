@@ -376,6 +376,8 @@ async fn customers_page_newest_first(pool: PgPool) {
         status: None,
         after: None,
         limit: 2,
+        search: None,
+        company_ids: None,
     };
     let first = repo.customers(team, &query).await.unwrap();
     assert_eq!(
@@ -389,6 +391,56 @@ async fn customers_page_newest_first(pool: PgPool) {
         [ids[0]]
     );
     assert!(second.next.is_none());
+}
+
+#[sqlx::test(migrator = "MACRO_DB_MIGRATIONS")]
+async fn customers_narrow_to_the_companies_a_search_matched(pool: PgPool) {
+    let (repo, team, other) = setup(&pool).await;
+    let mut companies = Vec::new();
+    for _ in 0..3 {
+        let company = seed_company(&pool, team).await;
+        repo.insert_customer(
+            NewCustomer::default()
+                .into_customer(team, company, Utc::now())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+        companies.push(company);
+    }
+    let elsewhere = seed_company(&pool, other).await;
+    repo.insert_customer(
+        NewCustomer::default()
+            .into_customer(other, elsewhere, Utc::now())
+            .unwrap(),
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(
+        repo.customer_company_ids(team, None, 2).await.unwrap(),
+        [companies[2], companies[1]]
+    );
+    let page = repo
+        .customers(
+            team,
+            &CustomerQuery {
+                status: None,
+                after: None,
+                limit: 50,
+                search: None,
+                company_ids: Some(vec![companies[0], elsewhere]),
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        page.customers
+            .iter()
+            .map(|customer| customer.company_id)
+            .collect::<Vec<_>>(),
+        [companies[0]]
+    );
 }
 
 #[sqlx::test(migrator = "MACRO_DB_MIGRATIONS")]

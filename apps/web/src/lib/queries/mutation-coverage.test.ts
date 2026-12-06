@@ -168,6 +168,26 @@ const policies = {
     "authoritative: the server checks the team's customer and product",
   RemoveInvoicingCustomerPrice:
     'authoritative: the server says whether a price was removed',
+  CreateInvoicingRecurringService:
+    'authoritative: the server assigns the id and checks the product and site',
+  UpdateInvoicingRecurringService:
+    'authoritative: the server validates the dates and resyncs open drafts',
+  CreateInvoicingOneOffInvoice:
+    'authoritative: the server assigns the id and opens the draft',
+  UpdateInvoicingInvoiceHeader:
+    'authoritative: the server checks the row version and recomputes the draft',
+  DeleteInvoicingDraft:
+    'authoritative: only a draft at the row version seen can be deleted',
+  AddInvoicingInvoiceLine:
+    'authoritative: the server prices the line and returns the whole invoice',
+  UpdateInvoicingInvoiceLine:
+    'authoritative: the server checks the row version and returns the invoice',
+  RemoveInvoicingInvoiceLine:
+    'authoritative: the server refuses recurring lines and returns the invoice',
+  ReorderInvoicingInvoiceLines:
+    'authoritative: the server checks every line id and returns the invoice',
+  ResetInvoicingInvoiceLine:
+    'authoritative: the server reprices the line from its service',
 } satisfies Record<
   string,
   | 'resolver'

@@ -12,7 +12,9 @@ own prices, recurring services, draft invoices and the daily drafting job
   lives in `crates/graphql_invoicing`.
 - Reads `team_user.invoicing_access`; `crates/teams` writes it, as it does
   `crm_access`, through the `MemberAccessWriter` port (CS-27).
-- Not here: company names, contacts and merges → `crates/crm`.
+- Not here: company names, contacts and merges → `crates/crm`. Customer
+  search by company name goes through the `CompanyNameSearch` port, which
+  DSS implements over CRM's company search under CRM's access rule.
 
 ## Gotchas
 

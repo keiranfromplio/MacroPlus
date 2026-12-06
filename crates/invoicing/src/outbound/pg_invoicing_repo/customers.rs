@@ -93,6 +93,7 @@ pub(super) async fn customers(
              AND (created_at, id) < (COALESCE($2::timestamptz, 'infinity'),
                                      COALESCE($3::uuid, 'ffffffff-ffff-ffff-ffff-ffffffffffff'))
              AND ($4::text IS NULL OR status = $4)
+             AND ($6::uuid[] IS NULL OR company_id = ANY($6))
            ORDER BY created_at DESC, id DESC
            LIMIT $5"#,
         team_id,
@@ -100,6 +101,7 @@ pub(super) async fn customers(
         after_id,
         status,
         i64::from(query.limit) + 1,
+        query.company_ids.as_deref(),
     )
     .fetch_all(&mut *tx)
     .await
@@ -121,6 +123,31 @@ pub(super) async fn customers(
             id: last.id,
         });
     Ok(CustomerPage { customers, next })
+}
+
+#[tracing::instrument(name = "invoicing.db.customer_company_ids", skip_all, fields(team_id = %team_id, rows = tracing::field::Empty), err)]
+pub(super) async fn customer_company_ids(
+    pool: &PgPool,
+    team_id: Uuid,
+    status: Option<CustomerStatus>,
+    limit: u16,
+) -> Result<Vec<Uuid>, InvoicingError> {
+    let status: Option<&'static str> = status.map(Into::into);
+    let ids = sqlx::query_scalar!(
+        r#"SELECT company_id
+           FROM invoicing_customers
+           WHERE team_id = $1 AND ($2::text IS NULL OR status = $2)
+           ORDER BY created_at DESC, id DESC
+           LIMIT $3"#,
+        team_id,
+        status,
+        i64::from(limit),
+    )
+    .fetch_all(pool)
+    .await
+    .map_err(storage)?;
+    tracing::Span::current().record("rows", i64::try_from(ids.len()).unwrap_or(i64::MAX));
+    Ok(ids)
 }
 
 #[tracing::instrument(name = "invoicing.db.customer", skip_all, fields(team_id = %team_id, customer_id = %id), err)]

@@ -224,11 +224,13 @@ impl GraphqlInvoicing {
         Ok(product.into())
     }
 
-    /// A page of the team's customers, newest first.
+    /// A page of the team's customers, newest first. `search` matches the
+    /// CRM company's name or domain, ignoring case, and needs CRM access.
     async fn customers(
         &self,
         ctx: &Context<'_>,
         status: Option<GraphqlInvoicingCustomerStatus>,
+        search: Option<String>,
         after: Option<String>,
         limit: Option<i32>,
     ) -> async_graphql::Result<GraphqlInvoicingCustomerPage> {
@@ -236,6 +238,8 @@ impl GraphqlInvoicing {
             status: status.map(Into::into),
             after: after.map(decode_customer_cursor).transpose()?,
             limit: page_limit(limit)?,
+            search,
+            company_ids: None,
         };
         let page = services(ctx)?
             .service()

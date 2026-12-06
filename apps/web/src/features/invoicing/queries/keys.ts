@@ -13,7 +13,11 @@ export const invoicingKeys = createQueryKeys('invoicing', {
     queryKey: [teamId],
     contextQueries: { search: (search: string) => [search] },
   }),
-  customers: (teamId: string | undefined) => [teamId],
+  // The team's key is the prefix of every search of its customers.
+  customers: (teamId: string | undefined) => ({
+    queryKey: [teamId],
+    contextQueries: { search: (search: string) => [search] },
+  }),
   customer: (teamId: string | undefined, companyId: string) => [
     teamId,
     companyId,

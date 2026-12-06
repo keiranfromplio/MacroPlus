@@ -395,3 +395,28 @@ fn a_customer_price_applies_and_a_service_price_beats_it() {
         .collect();
     assert_eq!(prices, vec![9_000, 8_000]);
 }
+
+#[test]
+fn an_arrears_service_ended_mid_quarter_bills_its_full_price_up_to_the_end_date() {
+    // The web's `nextInvoiceDate` puts this line on 1 July too
+    // (`core/recurring.ts`): the 1st after the end date, not quarter end.
+    let fixture = Fixture::new(false);
+    let mut quarterly = service(1, None);
+    quarterly.interval = ServiceInterval::Quarterly;
+    quarterly.bill_in_advance = false;
+    quarterly.start_date = date(2026, 1, 1);
+    quarterly.end_date = Some(date(2026, 6, 10));
+
+    let changes = fixture.plan(&[quarterly], None, Vec::new());
+    let line = &changes[0].after[0];
+    assert_eq!(
+        line.period,
+        Some(LinePeriod {
+            start: date(2026, 4, 1),
+            end: date(2026, 6, 10)
+        })
+    );
+    // Not pro-rated: the whole quarter's price.
+    assert_eq!(line.charge.unwrap().unit_price_minor, 10_000);
+    assert_eq!(changes[0].invoice.totals.subtotal_minor, 10_000);
+}

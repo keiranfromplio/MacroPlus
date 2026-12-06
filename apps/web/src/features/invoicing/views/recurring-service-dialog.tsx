@@ -64,17 +64,25 @@ export function RecurringServiceDialog(props: {
             <span class="min-w-0 flex-1 truncate text-sm text-ink">
               {editor.product()?.name ?? t('invoicing.noProductChosen')}
             </span>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => setPicking(true)}
-            >
-              {editor.product()
-                ? t('invoicing.changeProduct')
-                : t('invoicing.pickProduct')}
-            </Button>
+            {/* A saved service keeps its product: end it and add another. */}
+            <Show when={!props.service}>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setPicking(true)}
+              >
+                {editor.product()
+                  ? t('invoicing.changeProduct')
+                  : t('invoicing.pickProduct')}
+              </Button>
+            </Show>
           </div>
+          <Show when={props.service}>
+            <p class="text-xs text-ink-muted">
+              {t('invoicing.serviceProductFixed')}
+            </p>
+          </Show>
           <Show when={error('productId')}>
             {(message) => (
               <p role="alert" class="text-xs text-failure">

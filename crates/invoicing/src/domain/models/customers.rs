@@ -160,6 +160,12 @@ pub struct CustomerQuery {
     pub after: Option<CustomerCursor>,
     /// Page size, 1 to [`super::MAX_PAGE_SIZE`].
     pub limit: u16,
+    /// Only customers whose CRM company name or domain contains this,
+    /// ignoring case. Absent or blank lists every customer.
+    pub search: Option<String>,
+    /// Only the customers of these companies. The service sets it from
+    /// `search`; callers leave it `None`.
+    pub company_ids: Option<Vec<Uuid>>,
 }
 
 impl CustomerQuery {

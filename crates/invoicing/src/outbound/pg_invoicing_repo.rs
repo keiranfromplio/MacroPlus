@@ -21,9 +21,10 @@ pub use invoice_store::PgInvoiceStore;
 use crate::domain::{
     invoice_ports::InvoiceRepository,
     models::{
-        Customer, CustomerPage, CustomerPrice, CustomerQuery, CustomerSite, Invoice, InvoiceEvent,
-        InvoiceLine, InvoicePage, InvoiceQuery, InvoicingError, InvoicingSettings, MemberAccess,
-        Product, ProductPage, ProductQuery, RecurringService, TaxRate,
+        Customer, CustomerPage, CustomerPrice, CustomerQuery, CustomerSite, CustomerStatus,
+        Invoice, InvoiceEvent, InvoiceLine, InvoicePage, InvoiceQuery, InvoicingError,
+        InvoicingSettings, MemberAccess, Product, ProductPage, ProductQuery, RecurringService,
+        TaxRate,
     },
     ports::{Apply, InvoicingRepository},
 };
@@ -165,6 +166,15 @@ impl InvoicingRepository for PgInvoicingRepository {
         query: &CustomerQuery,
     ) -> Result<CustomerPage, InvoicingError> {
         customers::customers(&self.pool, team_id, query).await
+    }
+
+    async fn customer_company_ids(
+        &self,
+        team_id: Uuid,
+        status: Option<CustomerStatus>,
+        limit: u16,
+    ) -> Result<Vec<Uuid>, InvoicingError> {
+        customers::customer_company_ids(&self.pool, team_id, status, limit).await
     }
 
     async fn customer(&self, team_id: Uuid, id: Uuid) -> Result<Option<Customer>, InvoicingError> {
