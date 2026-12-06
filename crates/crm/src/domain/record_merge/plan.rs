@@ -199,6 +199,14 @@ pub struct FiledPerson {
     pub addresses: Vec<String>,
 }
 
+/// Blocks a merge of more than one company holding an invoicing billing
+/// profile, since a company keeps at most one; no people merge resolves it.
+pub fn billing_profiles_block(companies: &[Uuid]) -> Option<MergeBlock> {
+    (companies.len() > 1).then(|| MergeBlock::BillingProfiles {
+        company_ids: companies.to_vec(),
+    })
+}
+
 /// People under different records holding one address block the merge: it
 /// would file two people with one address under the record that stays. People
 /// are merged only when the commit names them (`people_merges`), so every one

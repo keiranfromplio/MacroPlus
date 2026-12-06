@@ -234,6 +234,10 @@ fn merge_error(error: MergeError) -> ToolCallError {
             "merge_conflict: {} people are filed under another company than the contact that stays, with a work address or none; merge the companies first, or keep a contact filed under their company",
             people.len()
         ),
+        MergeError::Conflict(MergeBlock::BillingProfiles { company_ids }) => format!(
+            "merge_conflict: {} of these companies have a billing profile and a company keeps only one, so they can't be merged; tell the user rather than retrying",
+            company_ids.len()
+        ),
         MergeError::AlreadyMerged {
             record_id,
             current_id,

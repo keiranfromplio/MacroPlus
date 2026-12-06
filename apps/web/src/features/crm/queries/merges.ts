@@ -50,6 +50,7 @@ function mergeBlock(
   return match(block)
     .with({ kind: 'same_address_people' }, (known) => known)
     .with({ kind: 'different_companies' }, (known) => known)
+    .with({ kind: 'billing_profiles' }, (known) => known)
     .exhaustive((): MergeBlock => ({ kind: 'unknown' }));
 }
 
@@ -115,6 +116,10 @@ const blockedMerge = z.discriminatedUnion('kind', [
         companyName: z.string(),
       })
     ),
+  }),
+  z.object({
+    kind: z.literal('billing_profiles'),
+    companyIds: z.array(z.string()),
   }),
 ]);
 

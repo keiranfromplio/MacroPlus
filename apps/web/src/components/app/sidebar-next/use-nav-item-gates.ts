@@ -1,5 +1,6 @@
 import { useActivityFeedFlag } from '@app/features/activity/use-activity-feed-flag';
 import { useCustomersEntry } from '@app/features/crm/customers-entry';
+import { useInvoicingFlag } from '@app/features/invoicing/use-invoicing-flag';
 import { useUnifiedNotificationsFlag } from '@app/features/notifications-inbox/use-unified-notifications-flag';
 import { useSuggestionsFlag } from '@app/features/suggestions/use-suggestions-flag';
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
@@ -28,6 +29,7 @@ export function useNavItemGates(): Accessor<NavItemGates> {
   const team = useCurrentTeamQuery(() => passwords().enabled);
   const external = useFeatureFlag(enableWhatsappLinked);
   const customers = useCustomersEntry();
+  const billing = useInvoicingFlag();
   const { prefs } = useSidebarPrefs();
 
   return createMemo(() => ({
@@ -40,6 +42,7 @@ export function useNavItemGates(): Accessor<NavItemGates> {
     // Passwords is a team vault: no team, no entry at all.
     showPasswords:
       passwords().enabled && team.isSuccess && Boolean(team.data?.team),
+    showBilling: billing(),
     showExternal: external().enabled,
     prefs: prefs(),
   }));

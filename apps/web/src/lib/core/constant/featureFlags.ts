@@ -1200,3 +1200,12 @@ export const pipedreamOutageBanner = defineFlag({
   key: 'pipedream-outage-banner',
   env: 'PIPEDREAM_OUTAGE_BANNER',
 });
+
+// Billing (customer invoicing): the /billing route, its navigation entries
+// and every invoicing query. Off in dev too, and no default: the feature's
+// transport is not wired to the backend yet, so turning it on only shows load
+// failures. PostHog or VITE_ENABLE_INVOICING enables it.
+export const enableInvoicing = defineFlag({
+  key: 'enable-invoicing',
+  env: 'ENABLE_INVOICING',
+});

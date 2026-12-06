@@ -25,6 +25,7 @@ const defaultGates = (overrides: Partial<NavItemGates> = {}): NavItemGates => ({
   showReviews: true,
   showActivity: true,
   showPasswords: false,
+  showBilling: false,
   showExternal: true,
   prefs: defaultPrefs(),
   ...overrides,

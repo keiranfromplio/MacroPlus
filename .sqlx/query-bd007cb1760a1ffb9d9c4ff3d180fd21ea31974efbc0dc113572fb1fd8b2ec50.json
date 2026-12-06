@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO team_invoicing_settings (team_id) VALUES ($1) ON CONFLICT (team_id) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "bd007cb1760a1ffb9d9c4ff3d180fd21ea31974efbc0dc113572fb1fd8b2ec50"
+}

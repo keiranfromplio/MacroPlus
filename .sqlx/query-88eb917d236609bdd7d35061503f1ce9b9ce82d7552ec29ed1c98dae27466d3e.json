@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, team_id, name, rate_basis_points, xero_tax_type, updated_at\n           FROM invoicing_tax_rates\n           WHERE team_id = $1\n           ORDER BY lower(name)\n           LIMIT $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "team_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "rate_basis_points",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 4,
+        "name": "xero_tax_type",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "updated_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "88eb917d236609bdd7d35061503f1ce9b9ce82d7552ec29ed1c98dae27466d3e"
+}

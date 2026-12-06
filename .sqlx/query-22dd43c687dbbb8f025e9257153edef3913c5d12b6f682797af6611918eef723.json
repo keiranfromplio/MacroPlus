@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT company_id FROM invoicing_customers\n             WHERE company_id = ANY($1) AND team_id = $2\n             ORDER BY company_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "company_id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "22dd43c687dbbb8f025e9257153edef3913c5d12b6f682797af6611918eef723"
+}

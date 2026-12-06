@@ -45,6 +45,7 @@ import {
   ActivityRouteView,
   AgentScreenRouteView,
   AgentsRouteView,
+  BillingRouteView,
   BookingLinksRouteView,
   CalendarRouteView,
   CalendarSearchRouteView,
@@ -113,6 +114,9 @@ import {
   appRoute,
   authRoute,
   baseRoute,
+  billingCustomerRoute,
+  billingRoute,
+  billingTabRoute,
   bookingLinksRoute,
   bookingReceiptRoute,
   calendarSearchRoute,
@@ -408,6 +412,10 @@ export function appRouteElements(): JSX.Element {
         <Route definition={forYouRoute} component={ForYouRouteView} />
         <Route definition={activityRoute} component={ActivityRouteView} />
         <Route definition={passwordsRoute} component={PasswordsRouteView} />
+        <Route definition={billingRoute} component={BillingRouteView}>
+          <Route definition={billingTabRoute} />
+          <Route definition={billingCustomerRoute} />
+        </Route>
         <Route
           definition={notificationsRoute}
           component={NotificationsRouteView}

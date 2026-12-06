@@ -4,6 +4,9 @@
 //! `graphql_notification_inbox`, `graphql_registered_work`) into the
 //! complete schema served by
 //! `document_storage_service` and exported as SDL.
+// The merged mutation root's resolver futures nest deeper than the default
+// limit, as in `document_storage_service`.
+#![recursion_limit = "256"]
 #![deny(missing_docs)]
 #![deny(clippy::missing_docs_in_private_items)]
 

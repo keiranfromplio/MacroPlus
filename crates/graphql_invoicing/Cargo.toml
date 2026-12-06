@@ -1,0 +1,21 @@
+[package]
+name = "graphql_invoicing"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+async-graphql = { workspace = true, features = ["chrono"] }
+chrono = { workspace = true }
+graphql_common = { path = "../graphql_common" }
+invoicing = { path = "../invoicing", default-features = false }
+macro_user_id = { path = "../macro_user_id" }
+models_pagination = { path = "../models_pagination" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
+uuid = { workspace = true }
+workspace-hack = { version = "0.1", path = "../workspace-hack" }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt"] }

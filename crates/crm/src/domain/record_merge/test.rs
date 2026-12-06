@@ -5,9 +5,9 @@ use uuid::Uuid;
 
 use super::plan::{
     FiledPerson, LinkedinPlan, MergedName, MergingContact, RecordValue, SameAddressGroup,
-    ValueVisibility, different_companies_block, group_block, group_keep, kept_record_name,
-    merged_record_names, people_merges_match, plan_linkedin, plan_values, request_fingerprint,
-    rewrite_sharing_rules, same_address_block, same_address_groups,
+    ValueVisibility, billing_profiles_block, different_companies_block, group_block, group_keep,
+    kept_record_name, merged_record_names, people_merges_match, plan_linkedin, plan_values,
+    request_fingerprint, rewrite_sharing_rules, same_address_block, same_address_groups,
 };
 use super::*;
 use crate::domain::email_rules::{
@@ -1334,4 +1334,16 @@ fn people_without_linkedin_or_with_the_same_one_have_no_conflict() {
         Some("https://www.linkedin.com/in/ada")
     );
     assert_eq!(same.conflict, None);
+}
+
+#[test]
+fn a_merge_of_two_billed_companies_is_blocked() {
+    assert_eq!(billing_profiles_block(&[]), None);
+    assert_eq!(billing_profiles_block(&[id(1)]), None);
+    assert_eq!(
+        billing_profiles_block(&[id(1), id(2)]),
+        Some(MergeBlock::BillingProfiles {
+            company_ids: vec![id(1), id(2)]
+        })
+    );
 }

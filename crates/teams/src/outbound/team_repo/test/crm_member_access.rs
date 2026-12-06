@@ -113,3 +113,58 @@ async fn removal_compensation_preserves_the_stored_crm_preference(
     }
     Ok(())
 }
+
+#[sqlx::test(
+    migrator = "MACRO_DB_MIGRATIONS",
+    fixtures(path = "../../../../fixtures", scripts("teams"))
+)]
+async fn invoicing_access_is_admin_managed_and_survives_removal_compensation(
+    pool: Pool<Postgres>,
+) -> anyhow::Result<()> {
+    let team = uuid::Uuid::from_u128(0x11111111111111111111111111111111);
+    let repo = TeamRepositoryImpl::new(pool.clone());
+    let roster = repo.get_team_by_id(&team).await?;
+    let user_with_role = |role| {
+        roster
+            .members
+            .iter()
+            .find(|member| member.role == role)
+            .unwrap()
+            .user_id
+            .clone()
+    };
+    let owner = user_with_role(TeamRole::Owner);
+    let member = user_with_role(TeamRole::Member);
+    let stored = || async {
+        sqlx::query_scalar!(
+            "SELECT invoicing_access FROM team_user WHERE team_id = $1 AND user_id = $2",
+            team,
+            member.as_ref()
+        )
+        .fetch_one(&pool)
+        .await
+    };
+    assert!(!stored().await?);
+
+    repo.set_member_invoicing_access(team, &owner, &member, true)
+        .await?;
+    assert!(stored().await?);
+    assert!(
+        repo.set_member_invoicing_access(team, &member, &member, false)
+            .await
+            .is_err()
+    );
+    assert!(
+        repo.set_member_invoicing_access(team, &owner, &owner, false)
+            .await
+            .is_err()
+    );
+    // The CRM switch is a separate column.
+    assert!(repo.get_team_by_id(&team).await?.crm_member_access[member.as_ref()]);
+
+    let removed = repo.remove_user_from_team(&team, &member).await?;
+    assert!(removed.invoicing_access);
+    repo.rollback_remove_user_from_team(&removed, false).await?;
+    assert!(stored().await?);
+    Ok(())
+}

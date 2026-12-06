@@ -1581,6 +1581,10 @@ function Blocked(props: {
     props.block.kind === 'same_address_people' ? props.block.people : undefined;
   const otherCompanies = () =>
     props.block.kind === 'different_companies' ? props.block.people : undefined;
+  const billedCompanies = () =>
+    props.block.kind === 'billing_profiles'
+      ? props.block.companyIds
+      : undefined;
   return (
     <Switch
       fallback={
@@ -1601,6 +1605,11 @@ function Blocked(props: {
       </Match>
       <Match when={otherCompanies()}>
         {(people) => <OtherCompanies people={people()} name={nameOf} />}
+      </Match>
+      <Match when={billedCompanies()}>
+        {(companyIds) => (
+          <BilledCompanies companyIds={companyIds()} name={nameOf} />
+        )}
       </Match>
     </Switch>
   );
@@ -1758,6 +1767,21 @@ function OtherCompanies(props: {
             </li>
           )}
         </For>
+      </ul>
+      <p>{t('crm.mergeNothingChanged')}</p>
+    </Refusal>
+  );
+}
+
+function BilledCompanies(props: {
+  companyIds: string[];
+  name: (id: string) => string;
+}) {
+  return (
+    <Refusal title={t('crm.mergeBillingProfilesTitle')}>
+      <p>{t('crm.mergeBillingProfilesBody')}</p>
+      <ul class="space-y-1">
+        <For each={props.companyIds}>{(id) => <li>{props.name(id)}</li>}</For>
       </ul>
       <p>{t('crm.mergeNothingChanged')}</p>
     </Refusal>

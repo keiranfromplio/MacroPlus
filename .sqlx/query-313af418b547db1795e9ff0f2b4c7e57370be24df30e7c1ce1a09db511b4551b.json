@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT company_id FROM invoicing_customers\n             WHERE company_id = ANY($1) AND team_id = $2\n             ORDER BY company_id\n             FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "company_id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "313af418b547db1795e9ff0f2b4c7e57370be24df30e7c1ce1a09db511b4551b"
+}

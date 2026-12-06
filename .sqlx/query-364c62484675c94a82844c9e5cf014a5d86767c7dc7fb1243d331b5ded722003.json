@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM invoicing_customer_prices\n           WHERE customer_id = $1 AND product_id = $2 AND team_id = $3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "364c62484675c94a82844c9e5cf014a5d86767c7dc7fb1243d331b5ded722003"
+}

@@ -317,6 +317,16 @@ impl TeamRepository for MockTeamRepository {
         Ok(())
     }
 
+    async fn set_member_invoicing_access(
+        &self,
+        _: uuid::Uuid,
+        _: &MacroUserIdStr<'_>,
+        _: &MacroUserIdStr<'_>,
+        _: bool,
+    ) -> Result<(), TeamError> {
+        unimplemented!("the team service never changes invoicing access")
+    }
+
     fn is_seat_included(
         &self,
         _: &uuid::Uuid,
@@ -578,7 +588,11 @@ impl TeamRepository for MockTeamRepository {
                 Err(RemoveUserFromTeamError::CannotRemoveOwner)
             } else {
                 removed_member
-                    .map(|member| RemovedTeamMember { member, crm_access })
+                    .map(|member| RemovedTeamMember {
+                        member,
+                        crm_access,
+                        invoicing_access: false,
+                    })
                     .ok_or(RemoveUserFromTeamError::UserNotInTeam)
             }
         }

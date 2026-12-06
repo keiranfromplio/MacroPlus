@@ -61914,6 +61914,25 @@
                 "description": "The people who would change company."
               }
             }
+          },
+          {
+            "type": "object",
+            "description": "More than one of the merged companies has a billing profile, and a\ncompany keeps at most one, so the merge can't go ahead.",
+            "required": ["companyIds", "kind"],
+            "properties": {
+              "companyIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "The merged companies holding a billing profile."
+              },
+              "kind": {
+                "type": "string",
+                "enum": ["billing_profiles"]
+              }
+            }
           }
         ],
         "description": "Why a merge can't go ahead until someone changes the records."

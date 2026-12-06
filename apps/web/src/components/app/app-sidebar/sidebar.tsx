@@ -11,6 +11,7 @@ import { useCustomersEntry } from '@app/features/crm/customers-entry';
 import { driveFacetsSearchUpdate } from '@app/features/drive-view/primitives/drive-search';
 import { DEFAULT_EMAIL_TAB } from '@app/features/email-view/constants';
 import { emailTabSearchUpdate } from '@app/features/email-view/email-route';
+import { useInvoicingFlag } from '@app/features/invoicing/use-invoicing-flag';
 import { requestSearchFocus } from '@app/features/next-soup/soup-view/search-controllers';
 import { useRecentViewFlag } from '@app/features/next-soup/use-recent-view-flag';
 import { useUnifiedNotificationsFlag } from '@app/features/notifications-inbox/use-unified-notifications-flag';
@@ -51,6 +52,7 @@ import ArrowSquareOutIcon from '@icon/system/regular/arrow-square-out.svg';
 import ArrowsOutIcon from '@icon/system/regular/arrows-out.svg';
 import BellIcon from '@icon/system/regular/bell.svg';
 import SplitIcon from '@icon/system/regular/columns.svg';
+import BillingIcon from '@icon/system/regular/currency-dollar.svg';
 import HomeIcon from '@icon/system/regular/house.svg';
 import SearchIcon from '@icon/system/regular/magnifying-glass.svg';
 import PaperPlaneTiltIcon from '@icon/system/regular/paper-plane-tilt.svg';
@@ -279,6 +281,7 @@ export const GoToHotkeys = () => {
   const notificationsEnabled = useUnifiedNotificationsFlag();
   const external = useFeatureFlag(enableWhatsappLinked);
   const customers = useCustomersEntry();
+  const billingEnabled = useInvoicingFlag();
   const links = createMemo((): SidebarItem[] =>
     buildSidebarLinks(
       activityFeedEnabled(),
@@ -286,7 +289,8 @@ export const GoToHotkeys = () => {
       reviews().enabled,
       notificationsEnabled(),
       external().enabled,
-      customers()
+      customers(),
+      billingEnabled()
     )
   );
 
@@ -377,6 +381,16 @@ const COMPANIES_LINK: SidebarItem = {
   hotkeyToken: TOKENS.sidebar.goTo.companies,
 };
 
+const BILLING_LINK: SidebarItem = {
+  id: 'billing',
+  get label() {
+    return t('invoicing.title');
+  },
+  href: '/billing',
+  icon: BillingIcon,
+  hotkeyToken: TOKENS.sidebar.goTo.billing,
+};
+
 const NOTIFICATIONS_LINK: SidebarItem = {
   id: 'notifications',
   get label() {
@@ -448,7 +462,8 @@ export const buildSidebarLinks = (
   showReviews: boolean,
   showNotifications: boolean,
   showExternal: boolean,
-  showCustomers: boolean
+  showCustomers: boolean,
+  showBilling: boolean
 ): SidebarItem[] => {
   let links: SidebarItem[] = SIDEBAR_LINKS;
 
@@ -483,6 +498,18 @@ export const buildSidebarLinks = (
       ...links.slice(0, customersIdx + 1),
       COMPANIES_LINK,
       ...links.slice(customersIdx + 1),
+    ];
+  }
+
+  if (showBilling) {
+    // Billing follows Customers, or Channels (and Calls) without it.
+    let billingAnchorId = ENABLE_CALLS ? 'calls' : 'channels';
+    if (showCustomers) billingAnchorId = 'companies';
+    const billingIdx = links.findIndex((l) => l.id === billingAnchorId);
+    links = [
+      ...links.slice(0, billingIdx + 1),
+      BILLING_LINK,
+      ...links.slice(billingIdx + 1),
     ];
   }
 

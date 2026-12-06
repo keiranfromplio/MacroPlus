@@ -627,6 +627,31 @@ export const passwordsRoute = defineRoute({
   claim: () => ({ namespace: 'component', id: 'passwords' }),
 });
 
+/**
+ * Billing (customer invoicing), behind `enable-invoicing`. Closed to agents
+ * until the feature ships.
+ */
+export const billingRoute = defineRoute({
+  id: 'view-billing',
+  path: 'billing',
+  claim: () => ({ namespace: 'component', id: 'billing' }),
+});
+
+export const billingTabRoute = defineRoute({
+  id: 'billing-tab',
+  path: ':tab',
+  params: z.object({ tab: z.enum(['customers', 'products', 'settings']) }),
+});
+
+export const billingCustomerRoute = defineRoute({
+  id: 'billing-customer',
+  path: 'customers/:customerId/:section?',
+  params: z.object({
+    customerId: z.string().uuid(),
+    section: z.enum(['overview', 'sites', 'prices']).optional(),
+  }),
+});
+
 export const activityRoute = defineRoute({
   info: OPEN_TO_AGENTS,
   id: 'view-activity',

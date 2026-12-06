@@ -12255,6 +12255,16 @@ export const previewCrmMergeResponse = zod
               .describe(
                 "People merged away are filed under another company than the contact\nthat stays and hold a work address, or no address, so they can't\nchange company, as a contact edit couldn't move them: merge the\ncompanies first, or keep a contact filed under their company."
               ),
+            zod
+              .object({
+                companyIds: zod
+                  .array(zod.uuid())
+                  .describe('The merged companies holding a billing profile.'),
+                kind: zod.enum(['billing_profiles']),
+              })
+              .describe(
+                "More than one of the merged companies has a billing profile, and a\ncompany keeps at most one, so the merge can't go ahead."
+              ),
           ])
           .describe(
             "Why a merge can't go ahead until someone changes the records."

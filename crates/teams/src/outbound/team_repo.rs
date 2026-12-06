@@ -760,7 +760,8 @@ impl TeamRepository for TeamRepositoryImpl {
             r#"
             DELETE FROM team_user
             WHERE team_id = $1 AND user_id = $2
-            RETURNING team_role AS "team_role: TeamRole", plan AS "plan: SeatPlan", crm_access
+            RETURNING team_role AS "team_role: TeamRole", plan AS "plan: SeatPlan", crm_access,
+                invoicing_access
             "#,
             team_id,
             user_id.as_ref(),
@@ -774,6 +775,7 @@ impl TeamRepository for TeamRepositoryImpl {
 
         let removed_member = RemovedTeamMember {
             crm_access: row.crm_access,
+            invoicing_access: row.invoicing_access,
             member: TeamMember {
                 team_id: *team_id,
                 user_id: user_id.clone().into_owned(),
@@ -1182,8 +1184,9 @@ impl TeamRepository for TeamRepositoryImpl {
 
         let inserted = sqlx::query!(
             r#"
-            INSERT INTO team_user (team_id, user_id, team_role, plan, seat_included, crm_access)
-            VALUES ($1, $2, $3, $4, $5, $6)
+            INSERT INTO team_user
+                (team_id, user_id, team_role, plan, seat_included, crm_access, invoicing_access)
+            VALUES ($1, $2, $3, $4, $5, $6, $7)
             ON CONFLICT DO NOTHING
             "#,
             removed_member.member.team_id,
@@ -1192,6 +1195,7 @@ impl TeamRepository for TeamRepositoryImpl {
             removed_member.member.plan as _,
             seat_included,
             removed_member.crm_access,
+            removed_member.invoicing_access,
         )
         .execute(&mut *transaction)
         .await?;
@@ -1693,32 +1697,40 @@ impl TeamRepository for TeamRepositoryImpl {
         enabled: bool,
     ) -> Result<(), TeamError> {
         let mut transaction = self.pool.begin().await?;
-        sqlx::query!("SET LOCAL lock_timeout = '5s'")
-            .execute(&mut *transaction)
+        lock_member_access_change(&mut transaction, team_id, actor, member, enabled, "CRM access")
             .await?;
-        let members = sqlx::query!(
-            r#"SELECT user_id, team_role AS "role!: TeamRole"
-               FROM team_user WHERE team_id = $1 AND user_id = ANY($2)
-               ORDER BY user_id FOR UPDATE"#,
-            team_id,
-            &[actor.as_ref(), member.as_ref()] as &[&str],
-        )
-        .fetch_all(&mut *transaction)
-        .await?;
-        crate::domain::crm_member_access::validate_change(
-            members
-                .iter()
-                .find(|row| row.user_id == actor.as_ref())
-                .map(|row| row.role),
-            members
-                .iter()
-                .find(|row| row.user_id == member.as_ref())
-                .map(|row| row.role),
-            team_id,
-            enabled,
-        )?;
         sqlx::query!(
             "UPDATE team_user SET crm_access = $3 WHERE team_id = $1 AND user_id = $2",
+            team_id,
+            member.as_ref(),
+            enabled,
+        )
+        .execute(&mut *transaction)
+        .await?;
+        transaction.commit().await?;
+        Ok(())
+    }
+
+    #[tracing::instrument(name = "team.invoicing_member_access", skip_all, fields(team_id = %team_id, enabled), err)]
+    async fn set_member_invoicing_access(
+        &self,
+        team_id: uuid::Uuid,
+        actor: &MacroUserIdStr<'_>,
+        member: &MacroUserIdStr<'_>,
+        enabled: bool,
+    ) -> Result<(), TeamError> {
+        let mut transaction = self.pool.begin().await?;
+        lock_member_access_change(
+            &mut transaction,
+            team_id,
+            actor,
+            member,
+            enabled,
+            "invoicing access",
+        )
+        .await?;
+        sqlx::query!(
+            "UPDATE team_user SET invoicing_access = $3 WHERE team_id = $1 AND user_id = $2",
             team_id,
             member.as_ref(),
             enabled,
@@ -2083,4 +2095,43 @@ impl TeamRepository for TeamRepositoryImpl {
 
         Ok(team_id)
     }
+}
+
+/// Lock the actor's and member's memberships for a per-member access change
+/// and check, under that lock, that the actor may make it
+/// ([`crate::domain::crm_member_access::validate_change`]). The caller
+/// updates the member's switch in the same transaction.
+async fn lock_member_access_change(
+    transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    team_id: uuid::Uuid,
+    actor: &MacroUserIdStr<'_>,
+    member: &MacroUserIdStr<'_>,
+    enabled: bool,
+    access: &str,
+) -> Result<(), TeamError> {
+    sqlx::query!("SET LOCAL lock_timeout = '5s'")
+        .execute(&mut **transaction)
+        .await?;
+    let members = sqlx::query!(
+        r#"SELECT user_id, team_role AS "role!: TeamRole"
+           FROM team_user WHERE team_id = $1 AND user_id = ANY($2)
+           ORDER BY user_id FOR UPDATE"#,
+        team_id,
+        &[actor.as_ref(), member.as_ref()] as &[&str],
+    )
+    .fetch_all(&mut **transaction)
+    .await?;
+    crate::domain::crm_member_access::validate_change(
+        members
+            .iter()
+            .find(|row| row.user_id == actor.as_ref())
+            .map(|row| row.role),
+        members
+            .iter()
+            .find(|row| row.user_id == member.as_ref())
+            .map(|row| row.role),
+        team_id,
+        enabled,
+        access,
+    )
 }

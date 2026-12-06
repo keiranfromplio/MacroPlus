@@ -1,0 +1,133 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE invoicing_products SET\n               kind = $3, sku = $4, name = $5, unit = $6, default_price_minor = $7,\n               cost_minor = $8, tax_rate_id = $9, default_interval_months = $10,\n               default_bill_in_advance = $11, stock_tracked = $12, serialised = $13,\n               xero_account_code = $14, xero_item_code = $15, archived_at = $16,\n               updated_at = now()\n           WHERE id = $1 AND team_id = $2\n           RETURNING id, team_id, kind, sku, name, unit, default_price_minor, cost_minor,\n                     tax_rate_id, default_interval_months, default_bill_in_advance,\n                     stock_tracked, serialised, xero_account_code, xero_item_code, archived_at,\n                     updated_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "team_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "kind",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "sku",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "unit",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "default_price_minor",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 7,
+        "name": "cost_minor",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 8,
+        "name": "tax_rate_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 9,
+        "name": "default_interval_months",
+        "type_info": "Int2"
+      },
+      {
+        "ordinal": 10,
+        "name": "default_bill_in_advance",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 11,
+        "name": "stock_tracked",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 12,
+        "name": "serialised",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 13,
+        "name": "xero_account_code",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 14,
+        "name": "xero_item_code",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 15,
+        "name": "archived_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 16,
+        "name": "updated_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int8",
+        "Int8",
+        "Uuid",
+        "Int2",
+        "Bool",
+        "Bool",
+        "Bool",
+        "Text",
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "20af536e7690da22610902c0aeec2b3991e331dc5755fc54245dfd547533eb11"
+}
