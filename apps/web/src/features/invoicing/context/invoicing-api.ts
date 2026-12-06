@@ -44,6 +44,12 @@ export type InvoicingPageOptions = InvoicingReadOptions & {
   after?: string;
 };
 
+/** What a product page can be narrowed to. */
+export type InvoicingProductsOptions = InvoicingPageOptions & {
+  /** Matches the name or SKU, ignoring case; absent or blank lists everything. */
+  search?: string;
+};
+
 /** One page of a list; `nextCursor` is null on the last. */
 export type InvoicingPage<T> = { items: T[]; nextCursor: string | null };
 
@@ -59,8 +65,13 @@ export type InvoicingApi = {
   getAccess(options?: InvoicingReadOptions): InvoicingCall<InvoicingAccess>;
 
   getSettings(options?: InvoicingReadOptions): InvoicingCall<InvoicingSettings>;
-  /** Admin only. */
+  /** Admin only. Leaves `enabled` as it is. */
   saveSettings(input: SettingsInput): InvoicingCall<InvoicingSettings>;
+  /**
+   * Admin only. Turns Billing on or off for the team. `INVALID` when turning
+   * on before a currency and a time zone are saved.
+   */
+  setInvoicingEnabled(enabled: boolean): InvoicingCall<InvoicingSettings>;
 
   listTaxRates(options?: InvoicingReadOptions): InvoicingCall<TaxRate[]>;
   /** Admin only. */
@@ -70,9 +81,13 @@ export type InvoicingApi = {
   /** Admin only. `CONFLICT` while a product or the settings use the rate. */
   deleteTaxRate(id: string): InvoicingCall<void>;
 
-  /** A page of products by name, archived ones included. */
+  /**
+   * A page of products by name, archived ones included. A search narrows the
+   * whole catalogue on the server; keyset paging continues under the same
+   * search term.
+   */
   listProducts(
-    options?: InvoicingPageOptions
+    options?: InvoicingProductsOptions
   ): InvoicingCall<InvoicingPage<Product>>;
   /** `CONFLICT` when the SKU is taken. */
   createProduct(input: ProductInput): InvoicingCall<Product>;

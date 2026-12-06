@@ -82,3 +82,44 @@ export function customerPriceRows(
       };
     });
 }
+
+/** The customer's own price for `productId`, or null when it has none. */
+export function customerPriceOf(
+  prices: readonly CustomerPrice[],
+  productId: string
+): number | null {
+  return (
+    prices.find((price) => price.productId === productId)?.priceMinor ?? null
+  );
+}
+
+/**
+ * What a recurring service charges per unit and where that comes from: its
+ * own price when set, else the customer's price for the product, else the
+ * product's default. A line a person has typed a price on overrides all of
+ * these, and is the line's, not the service's.
+ */
+export function serviceUnitPrice(
+  service: { priceOverrideMinor: number | null; product: Product },
+  customerPrices: readonly CustomerPrice[]
+): { priceMinor: number; source: PriceSource } {
+  return resolveUnitPrice({
+    recurringServicePriceMinor: service.priceOverrideMinor,
+    customerPriceMinor: customerPriceOf(customerPrices, service.product.id),
+    productDefaultPriceMinor: service.product.defaultPriceMinor,
+  });
+}
+
+/**
+ * The price a new invoice line for `product` starts at: the customer's price
+ * for it, else the product's default. A person's typed price then replaces it.
+ */
+export function newLinePrice(
+  product: Product,
+  customerPrices: readonly CustomerPrice[]
+): { priceMinor: number; source: PriceSource } {
+  return resolveUnitPrice({
+    customerPriceMinor: customerPriceOf(customerPrices, product.id),
+    productDefaultPriceMinor: product.defaultPriceMinor,
+  });
+}

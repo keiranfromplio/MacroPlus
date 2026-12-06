@@ -11,7 +11,10 @@ export type FieldError =
   | 'invalid-email'
   | 'invalid-day'
   | 'invalid-currency'
-  | 'invalid-time-zone';
+  | 'invalid-time-zone'
+  | 'invalid-date'
+  | 'end-before-start'
+  | 'not-positive';
 
 export type FieldErrors<Field extends string> = Partial<
   Record<Field, FieldError>
@@ -60,6 +63,14 @@ export function parseDueDay(text: string): Result<number, FieldError> {
   return day >= MIN_DUE_DAY && day <= MAX_DUE_DAY
     ? ok(day)
     : err('invalid-day');
+}
+
+/** Billing can be turned on once a currency and a time zone are saved. */
+export function canTurnBillingOn(settings: {
+  currency: string | null;
+  timeZone: string | null;
+}): boolean {
+  return settings.currency !== null && settings.timeZone !== null;
 }
 
 export function isTimeZone(zone: string): boolean {

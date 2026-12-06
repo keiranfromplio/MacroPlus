@@ -1,5 +1,6 @@
+import { beginInteraction } from '@app/observability/flow';
 import { fireAndForget } from '@core/util/fireAndForget';
-import { type Accessor, createMemo } from 'solid-js';
+import { type Accessor, createMemo, createSignal } from 'solid-js';
 import { useInvoicingContext } from '../context/invoicing-context';
 import type { InvoicingFailure } from '../context/sources';
 import {
@@ -13,6 +14,7 @@ import {
   validateTaxRateDraft,
 } from '../core/drafts';
 import type { InvoicingSettings, TaxRate } from '../core/types';
+import { canTurnBillingOn } from '../core/validation';
 import { createDraftForm, type DraftForm } from './draft-form';
 import { type ReadView, readView } from './read-state';
 
@@ -75,4 +77,45 @@ export function createTaxRateEditor(options: {
     trace: rate ? 'invoicing.tax_rate.update' : 'invoicing.tax_rate.create',
     onSaved: options.onSaved,
   });
+}
+
+export type EnableSwitch = {
+  /** Whether the team has Billing turned on. */
+  isOn: Accessor<boolean>;
+  /** A currency and a time zone are saved, so turning on can succeed. */
+  canTurnOn: Accessor<boolean>;
+  isSaving: Accessor<boolean>;
+  /** Why the last change was refused by the service; cleared by the next try. */
+  failure: Accessor<InvoicingFailure | undefined>;
+  set(on: boolean): Promise<void>;
+};
+
+/**
+ * The switch that turns Billing on for the team. It follows the saved
+ * settings, not what is being typed in the form: the service decides from
+ * what is saved, and refuses turning on without a currency and a time zone.
+ */
+export function createEnableSwitch(
+  settings: Accessor<InvoicingSettings>
+): EnableSwitch {
+  const source = useInvoicingContext().createSettings();
+  const [failure, setFailure] = createSignal<InvoicingFailure>();
+  return {
+    isOn: () => settings().enabled,
+    canTurnOn: () => canTurnBillingOn(settings()),
+    isSaving: source.setEnabled.isPending,
+    failure,
+    set: async (on) => {
+      setFailure(undefined);
+      const interaction = beginInteraction('invoicing.settings.enable', {
+        attributes: { enabled: on },
+      });
+      try {
+        const result = await source.setEnabled.run(on);
+        if (result.isErr()) setFailure(result.error);
+      } finally {
+        interaction.end();
+      }
+    },
+  };
 }

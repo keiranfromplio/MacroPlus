@@ -7,12 +7,15 @@ import { SearchField } from './search-field';
 
 /** Choose a CRM company to set up billing for. */
 export function CompanyPickerDialog(props: {
+  /** Replaces "Set up billing" when the picker is for something else. */
+  title?: string;
+  description?: string;
   search: string;
   onSearch(search: string): void;
   companies: CompanyRef[];
   isLoading: boolean;
   isError: boolean;
-  isSaving: boolean;
+  isSaving?: boolean;
   failure?: string;
   onPick(companyId: string): void;
   onClose(): void;
@@ -31,10 +34,10 @@ export function CompanyPickerDialog(props: {
         <ActionDialogShell.Body>
           <ActionDialogShell.Header>
             <ActionDialogShell.Title>
-              {t('invoicing.setUpBilling')}
+              {props.title ?? t('invoicing.setUpBilling')}
             </ActionDialogShell.Title>
             <ActionDialogShell.Description>
-              {t('invoicing.pickerDescription')}
+              {props.description ?? t('invoicing.pickerDescription')}
             </ActionDialogShell.Description>
           </ActionDialogShell.Header>
           <SearchField

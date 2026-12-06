@@ -1,6 +1,6 @@
 import { TimezoneSelect } from '@app/components/timezone-select/TimezoneSelect';
 import { timezoneOptions } from '@app/components/timezone-select/timezone-options';
-import { Select, TextField, ToggleSwitch } from '@ui';
+import { DatePicker, Select, TextField, ToggleSwitch } from '@ui';
 import { Show } from 'solid-js';
 
 type Option<Value extends string> = { value: Value; label: string };
@@ -16,6 +16,10 @@ export function TextInput(props: {
   inputMode?: 'text' | 'decimal' | 'numeric' | 'email';
   disabled?: boolean;
   autofocus?: boolean;
+  /** Keeps the label for screen readers only, for fields inside a table row. */
+  hideLabel?: boolean;
+  onBlur?(): void;
+  onEnter?(): void;
 }) {
   return (
     <TextField
@@ -24,11 +28,20 @@ export function TextInput(props: {
       validationState={props.error ? 'invalid' : 'valid'}
       disabled={props.disabled}
     >
-      <TextField.Label>{props.label}</TextField.Label>
+      <TextField.Label class={props.hideLabel ? 'sr-only' : undefined}>
+        {props.label}
+      </TextField.Label>
       <TextField.Input
         placeholder={props.placeholder}
         inputMode={props.inputMode}
         autofocus={props.autofocus}
+        onBlur={props.onBlur}
+        onKeyDown={(event: KeyboardEvent) => {
+          if (event.key === 'Enter' && props.onEnter) {
+            event.preventDefault();
+            props.onEnter();
+          }
+        }}
       />
       <Show when={props.hint && !props.error}>
         <p class="text-xs text-ink-muted">{props.hint}</p>
@@ -72,10 +85,13 @@ export function SelectInput<Value extends string>(props: {
   onChange(value: Value): void;
   error?: string;
   disabled?: boolean;
+  hideLabel?: boolean;
 }) {
   return (
     <div class="flex min-w-0 flex-col gap-1.5">
-      <span class="text-sm text-ink">{props.label}</span>
+      <span class={props.hideLabel ? 'sr-only' : 'text-sm text-ink'}>
+        {props.label}
+      </span>
       <Select<Option<Value>>
         options={props.options}
         optionValue="value"
@@ -155,6 +171,39 @@ export function TimeZoneInput(props: {
           disabled={props.disabled}
         />
       </fieldset>
+      <Show when={props.error}>
+        <p role="alert" class="text-xs text-failure">
+          {props.error}
+        </p>
+      </Show>
+    </div>
+  );
+}
+
+/** A labelled date, typed or picked, as YYYY-MM-DD. */
+export function DateInput(props: {
+  label: string;
+  value: string;
+  onChange(value: string): void;
+  error?: string;
+  disabled?: boolean;
+  hideLabel?: boolean;
+  hint?: string;
+}) {
+  return (
+    <div class="flex min-w-0 flex-col gap-1.5">
+      <span class={props.hideLabel ? 'sr-only' : 'text-sm text-ink'}>
+        {props.label}
+      </span>
+      <DatePicker
+        aria-label={props.label}
+        value={props.value}
+        onChange={props.onChange}
+        disabled={props.disabled}
+      />
+      <Show when={props.hint && !props.error}>
+        <p class="text-xs text-ink-muted">{props.hint}</p>
+      </Show>
       <Show when={props.error}>
         <p role="alert" class="text-xs text-failure">
           {props.error}

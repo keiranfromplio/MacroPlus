@@ -18,7 +18,14 @@ export function Invoicing(props: { nav: BillingNavigation }) {
     <InvoicingProvider value={context}>
       <TraceFlow
         name="invoicing.view"
-        key={() => `${props.nav.tab}:${props.nav.customerId ?? ''}`}
+        key={() =>
+          [
+            props.nav.tab,
+            props.nav.customerId ?? '',
+            props.nav.customerId ? props.nav.section : '',
+            props.nav.invoiceId ?? '',
+          ].join(':')
+        }
         attributes={{ tab: props.nav.tab }}
       >
         <Show when={isTouchDevice()} fallback={<BillingView nav={props.nav} />}>

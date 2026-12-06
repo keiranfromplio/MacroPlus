@@ -5,6 +5,7 @@ import { BillingError, BillingLoading } from '../components/list-state';
 import { failureMessage } from '../components/messages';
 import type { TaxRate } from '../core/types';
 import { createSettingsPage } from '../primitives/settings-page';
+import { SettingsEnable } from './settings-enable';
 import { SettingsForm } from './settings-form';
 import { TaxRateDialog } from './tax-rate-dialog';
 import { TaxRatesSection } from './tax-rates-section';
@@ -32,6 +33,11 @@ export function SettingsView(props: { isAdmin: boolean }) {
     const current = untrack(page.settings);
     return current.t === 'ready' ? current.data : undefined;
   };
+  // The switch follows what is saved, so it reads the live settings.
+  const settings = () => {
+    const current = page.settings();
+    return current.t === 'ready' ? current.data : undefined;
+  };
   const rates = () => {
     const current = page.taxRates();
     return current.t === 'ready' ? current.data : [];
@@ -51,6 +57,11 @@ export function SettingsView(props: { isAdmin: boolean }) {
           <BillingLoading />
         </Match>
         <Match when>
+          <Show when={settings()}>
+            {(current) => (
+              <SettingsEnable settings={current()} isAdmin={props.isAdmin} />
+            )}
+          </Show>
           <Show when={settingsSnapshot()}>
             {(settings) => (
               <SettingsForm

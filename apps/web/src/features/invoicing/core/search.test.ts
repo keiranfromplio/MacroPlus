@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   companiesWithoutBilling,
+  filterArchivedProducts,
   filterCustomers,
-  filterProducts,
 } from './search';
 import type { Customer, Product } from './types';
 
@@ -50,7 +50,7 @@ describe('filterCustomers', () => {
   });
 });
 
-describe('filterProducts', () => {
+describe('filterArchivedProducts', () => {
   const product = (id: string, name: string, archived: boolean): Product => ({
     id,
     kind: 'physical',
@@ -71,16 +71,14 @@ describe('filterProducts', () => {
     product('b', 'Switch', true),
   ];
 
-  it('hides archived products unless asked and matches the SKU', () => {
-    expect(filterProducts(products, '', false).map((p) => p.id)).toEqual(['a']);
-    expect(filterProducts(products, '', true).map((p) => p.id)).toEqual([
+  it('hides archived products unless asked', () => {
+    expect(filterArchivedProducts(products, false).map((p) => p.id)).toEqual([
+      'a',
+    ]);
+    expect(filterArchivedProducts(products, true).map((p) => p.id)).toEqual([
       'a',
       'b',
     ]);
-    expect(filterProducts(products, 'sku-b', true).map((p) => p.id)).toEqual([
-      'b',
-    ]);
-    expect(filterProducts(products, 'sku-b', false)).toEqual([]);
   });
 });
 

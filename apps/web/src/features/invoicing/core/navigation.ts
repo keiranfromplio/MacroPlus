@@ -1,5 +1,10 @@
-/** The Billing section's tabs. Invoices and Stock arrive with their steps. */
-export const INVOICING_TABS = ['customers', 'products', 'settings'] as const;
+/** The Billing section's tabs. Stock arrives with its step. */
+export const INVOICING_TABS = [
+  'customers',
+  'invoices',
+  'products',
+  'settings',
+] as const;
 export type InvoicingTab = (typeof INVOICING_TABS)[number];
 
 export const DEFAULT_INVOICING_TAB: InvoicingTab = 'customers';
@@ -9,7 +14,13 @@ export function isInvoicingTab(value: string): value is InvoicingTab {
 }
 
 /** A customer page's sub-tabs. */
-export const CUSTOMER_SECTIONS = ['overview', 'sites', 'prices'] as const;
+export const CUSTOMER_SECTIONS = [
+  'overview',
+  'sites',
+  'recurring',
+  'invoices',
+  'prices',
+] as const;
 export type CustomerSection = (typeof CUSTOMER_SECTIONS)[number];
 
 export const DEFAULT_CUSTOMER_SECTION: CustomerSection = 'overview';
@@ -24,8 +35,12 @@ export type BillingNavigation = {
   /** The customer page open under the Customers tab, if any. */
   customerId: string | undefined;
   section: CustomerSection;
+  /** The invoice open under the Invoices tab, if any. */
+  invoiceId: string | undefined;
   openTab(tab: InvoicingTab): void;
   openCustomer(companyId: string): void;
   openSection(section: CustomerSection): void;
   closeCustomer(): void;
+  openInvoice(invoiceId: string): void;
+  closeInvoice(): void;
 };

@@ -106,12 +106,17 @@ query InvoicingTaxRates {
   }
 }
 
-query InvoicingProducts($after: String, $limit: Int) {
+query InvoicingProducts($search: String, $after: String, $limit: Int) {
   user {
     id
     invoicing {
       teamId
-      products(includeArchived: true, after: $after, limit: $limit) {
+      products(
+        search: $search
+        includeArchived: true
+        after: $after
+        limit: $limit
+      ) {
         items {
           ...InvoicingProductFields
         }

@@ -13,9 +13,12 @@ import { CustomerSectionPills } from '../../components/tab-bar';
 import type { BillingNavigation } from '../../core/navigation';
 import type { Customer } from '../../core/types';
 import { createCustomerPage } from '../../primitives/customer-page';
+import { createRecurringPage } from '../../primitives/recurring-page';
 import { createSitesPage } from '../../primitives/sites-page';
 import { CustomerPrices } from '../shared/customer-prices';
+import { RecurringList } from '../shared/recurring-list';
 import { SitesList } from '../shared/sites-list';
+import { MobileCustomerInvoices } from './invoices-view';
 
 function Overview(props: { customer: Customer }) {
   const none = () => t('invoicing.notSet');
@@ -65,6 +68,10 @@ function Sites(props: { companyId: string }) {
   return <SitesList page={page} />;
 }
 
+function Recurring(props: { companyId: string }) {
+  return <RecurringList page={createRecurringPage(() => props.companyId)} />;
+}
+
 /** One customer on a touch device: read-only Overview, Sites and Prices. */
 export function MobileCustomerView(props: {
   companyId: string;
@@ -108,6 +115,15 @@ export function MobileCustomerView(props: {
               </Match>
               <Match when={props.nav.section === 'sites'}>
                 <Sites companyId={props.companyId} />
+              </Match>
+              <Match when={props.nav.section === 'recurring'}>
+                <Recurring companyId={props.companyId} />
+              </Match>
+              <Match when={props.nav.section === 'invoices'}>
+                <MobileCustomerInvoices
+                  companyId={props.companyId}
+                  onOpen={props.nav.openInvoice}
+                />
               </Match>
               <Match when={props.nav.section === 'prices'}>
                 <CustomerPrices companyId={props.companyId} />

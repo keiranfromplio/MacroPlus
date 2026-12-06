@@ -6,6 +6,7 @@ import type { InvoicingContext } from './context/invoicing-context';
 import type { CompanyRef } from './core/types';
 import { createInvoicingContextFromApi } from './queries/create-context';
 import { createGraphqlInvoicingApi } from './queries/graphql-api';
+import { createGraphqlInvoicesApi } from './queries/graphql-invoices-api';
 
 /**
  * The production composition root for Billing: the invoicing GraphQL API
@@ -17,7 +18,12 @@ import { createGraphqlInvoicingApi } from './queries/graphql-api';
 /** Built once per mounted Billing view, under its owner. */
 export function createProductionInvoicingContext(): InvoicingContext {
   const team = useCurrentTeamQuery();
-  const api = createGraphqlInvoicingApi(getGraphqlSoupClient);
+  // Step 2's `InvoicesApi` is not wired to a service yet: see
+  // `queries/graphql-invoices-api.ts`, the one place to connect it.
+  const api = {
+    ...createGraphqlInvoicingApi(getGraphqlSoupClient),
+    ...createGraphqlInvoicesApi(getGraphqlSoupClient),
+  };
   return createInvoicingContextFromApi({
     api,
     teamId: () => (team.isSuccess ? team.data?.team.id : undefined),

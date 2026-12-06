@@ -10,11 +10,13 @@ import {
 import { CustomerSectionTabs } from '../components/tab-bar';
 import type { BillingNavigation } from '../core/navigation';
 import { createCustomerPage } from '../primitives/customer-page';
+import { CustomerInvoices } from './customer-invoices';
 import { CustomerOverview } from './customer-overview';
+import { CustomerRecurring } from './customer-recurring';
 import { CustomerSites } from './customer-sites';
 import { CustomerPrices } from './shared/customer-prices';
 
-/** One customer on a computer: Overview, Sites and Prices. */
+/** One customer on a computer: Overview, Sites, Recurring services, Invoices and Prices. */
 export function CustomerView(props: {
   companyId: string;
   nav: BillingNavigation;
@@ -65,6 +67,15 @@ export function CustomerView(props: {
             </Match>
             <Match when={props.nav.section === 'sites'}>
               <CustomerSites companyId={props.companyId} />
+            </Match>
+            <Match when={props.nav.section === 'recurring'}>
+              <CustomerRecurring companyId={props.companyId} />
+            </Match>
+            <Match when={props.nav.section === 'invoices'}>
+              <CustomerInvoices
+                companyId={props.companyId}
+                onOpen={props.nav.openInvoice}
+              />
             </Match>
             <Match when={props.nav.section === 'prices'}>
               <CustomerPrices companyId={props.companyId} editable />

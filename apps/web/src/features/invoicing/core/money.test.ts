@@ -4,9 +4,12 @@ import {
   currencyDigits,
   formatMoney,
   formatMoneyInput,
+  formatQuantityInput,
   formatTaxRate,
   parseMoneyInput,
+  parseQuantityInput,
   parseTaxRateInput,
+  scaleMinor,
 } from './money';
 
 describe('parseMoneyInput', () => {
@@ -98,5 +101,29 @@ describe('tax rates', () => {
   it('displays whole and fractional rates', () => {
     expect(formatTaxRate(2000, 'en-US')).toBe('20%');
     expect(formatTaxRate(725, 'en-US')).toBe('7.25%');
+  });
+});
+
+describe('scaleMinor', () => {
+  it('rounds halves away from zero in exact integer arithmetic', () => {
+    expect(scaleMinor(2999, 1500, 1000)).toBe(4499);
+    expect(scaleMinor(5, 1, 2)).toBe(3);
+    expect(scaleMinor(-5, 1, 2)).toBe(-3);
+    expect(scaleMinor(199, 1, 1000)).toBe(0);
+    expect(scaleMinor(9_007_199_254_740_991, 1000, 1000)).toBe(
+      9_007_199_254_740_991
+    );
+  });
+});
+
+describe('quantities', () => {
+  it('count thousandths and refuse a fourth decimal', () => {
+    expect(parseQuantityInput('1.5', 'en-US')._unsafeUnwrap()).toBe(1500);
+    expect(parseQuantityInput('0.001', 'en-US')._unsafeUnwrap()).toBe(1);
+    expect(parseQuantityInput('1.0005', 'en-US')._unsafeUnwrapErr()).toBe(
+      'too-many-decimals'
+    );
+    expect(formatQuantityInput(1500, 'en-US')).toBe('1.5');
+    expect(formatQuantityInput(1000, 'en-US')).toBe('1');
   });
 });

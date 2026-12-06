@@ -21,6 +21,10 @@ export function MobileSettingsView() {
       {(settings) => (
         <div class="min-h-0 flex-1 overflow-y-auto">
           <DetailRow
+            label={t('invoicing.enableBilling')}
+            value={settings().enabled ? t('invoicing.on') : t('invoicing.off')}
+          />
+          <DetailRow
             label={t('invoicing.currency')}
             value={text(settings().currency)}
           />

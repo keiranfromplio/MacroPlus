@@ -63,6 +63,13 @@ export function createSettingsSource(
         client.setQueryData(invoicingKeys.settings(team).queryKey, saved);
       }
     ),
+    setEnabled: createWrite(
+      teamId,
+      (_team, enabled) => api.setInvoicingEnabled(enabled),
+      (client, team, saved) => {
+        client.setQueryData(invoicingKeys.settings(team).queryKey, saved);
+      }
+    ),
   };
 }
 

@@ -1,5 +1,6 @@
 import type { ResultError } from '@core/util/result';
 import { err, ok } from 'neverthrow';
+import type { InvoicesApi } from '../context/invoices-api';
 import type {
   InvoicingAccess,
   InvoicingApi,
@@ -7,6 +8,7 @@ import type {
   InvoicingErrorCode,
   InvoicingPage,
   InvoicingPageOptions,
+  InvoicingProductsOptions,
 } from '../context/invoicing-api';
 import type {
   Customer,
@@ -16,6 +18,10 @@ import type {
   Product,
   TaxRate,
 } from '../core/types';
+import {
+  createInMemoryInvoices,
+  type InMemoryInvoicesSeed,
+} from './in-memory-invoices-api';
 
 /**
  * TEST AND BROWSER-FIXTURE ONLY. An `InvoicingApi` that keeps everything in
@@ -28,7 +34,7 @@ import type {
  * company. Names here are invented.
  */
 
-export type InMemorySeed = {
+export type InMemorySeed = InMemoryInvoicesSeed & {
   /** Items per list page, as the service's keyset pages; 50 by default. */
   pageSize?: number;
   access?: InvoicingAccess;
@@ -41,6 +47,7 @@ export type InMemorySeed = {
 };
 
 const DEFAULT_SETTINGS: InvoicingSettings = {
+  enabled: true,
   currency: 'USD',
   timeZone: 'UTC',
   defaultTaxRateId: null,
@@ -53,6 +60,48 @@ const DEFAULT_SETTINGS: InvoicingSettings = {
   footerText: '',
   paymentDetails: '',
 };
+
+const CURSOR_SEPARATOR = '\u0000';
+
+/**
+ * A keyset page of products by name: the cursor names the last product of the
+ * page before, so a product added or removed between pages shifts nothing,
+ * and a search narrows the catalogue before it is paged, as the service does.
+ */
+function productsPage(
+  products: Product[],
+  options: InvoicingProductsOptions | undefined,
+  size: number
+): InvoicingPage<Product> {
+  const term = options?.search?.trim().toLowerCase() ?? '';
+  const sorted = products
+    .filter(
+      (product) =>
+        term === '' ||
+        product.name.toLowerCase().includes(term) ||
+        product.sku.toLowerCase().includes(term)
+    )
+    .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  const [afterName, afterId] = options?.after?.split(CURSOR_SEPARATOR) ?? [];
+  const rest =
+    afterName === undefined || afterId === undefined
+      ? sorted
+      : sorted.filter(
+          (product) =>
+            product.name.localeCompare(afterName) > 0 ||
+            (product.name === afterName &&
+              product.id.localeCompare(afterId) > 0)
+        );
+  const items = rest.slice(0, size);
+  const last = items.at(-1);
+  return {
+    items,
+    nextCursor:
+      last && rest.length > size
+        ? `${last.name}${CURSOR_SEPARATOR}${last.id}`
+        : null,
+  };
+}
 
 /** A page of `items` after the cursor `options.after`, the index it starts at. */
 function pageOf<T>(
@@ -92,13 +141,36 @@ export function createInMemoryInvoicingApi(seed: InMemorySeed = {}) {
   const guarded = <T>(run: () => InvoicingCall<T>): InvoicingCall<T> =>
     access.allowed ? run() : fail('FORBIDDEN');
 
+  const invoiceApi = createInMemoryInvoices(seed, {
+    settings: () => settings,
+    taxRates: () => taxRates,
+    companyName: (companyId) =>
+      customers.find((customer) => customer.companyId === companyId)
+        ?.companyName ?? `Company ${companyId}`,
+    siteName: (siteId) =>
+      sites.find((site) => site.id === siteId)?.name ?? null,
+    product: (productId) =>
+      products.find((product) => product.id === productId),
+  });
+
   const api: InvoicingApi = {
     getAccess: () => done(access),
 
     getSettings: () => guarded(() => done(settings)),
     saveSettings: (input) =>
       adminOnly(() => {
-        settings = { ...input };
+        settings = { ...settings, ...input };
+        return done(settings);
+      }),
+    setInvoicingEnabled: (enabled) =>
+      adminOnly(() => {
+        if (
+          enabled &&
+          (settings.currency === null || settings.timeZone === null)
+        ) {
+          return fail('INVALID');
+        }
+        settings = { ...settings, enabled };
         return done(settings);
       }),
 
@@ -129,7 +201,7 @@ export function createInMemoryInvoicingApi(seed: InMemorySeed = {}) {
       }),
 
     listProducts: (options) =>
-      guarded(() => done(pageOf(products, options, pageSize))),
+      guarded(() => done(productsPage(products, options, pageSize))),
     createProduct: (input) =>
       guarded(() => {
         if (input.sku !== '' && products.some((p) => p.sku === input.sku)) {
@@ -243,9 +315,11 @@ export function createInMemoryInvoicingApi(seed: InMemorySeed = {}) {
   };
 
   return {
-    api,
+    api: { ...api, ...invoiceApi.api } satisfies InvoicingApi & InvoicesApi,
     setAccess(next: InvoicingAccess) {
       access = next;
     },
+    /** Simulates someone else saving the invoice, so a held version is stale. */
+    touchInvoice: invoiceApi.touchInvoice,
   };
 }

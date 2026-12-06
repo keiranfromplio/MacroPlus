@@ -14,7 +14,7 @@ const tabOptions = () =>
 const sectionOptions = () =>
   CUSTOMER_SECTIONS.map((value) => ({ value, label: sectionLabel(value) }));
 
-/** Customers / Products / Settings, as view tabs in the split header. */
+/** Customers / Invoices / Products / Settings, as view tabs in the split header. */
 export function BillingTabs(props: {
   value: InvoicingTab;
   onChange(tab: InvoicingTab): void;
@@ -45,7 +45,7 @@ export function BillingPills(props: {
   );
 }
 
-/** A customer page's Overview / Sites / Prices tabs. */
+/** A customer page's Overview / Sites / Recurring / Invoices / Prices tabs. */
 export function CustomerSectionTabs(props: {
   value: CustomerSection;
   onChange(section: CustomerSection): void;

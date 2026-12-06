@@ -1,11 +1,15 @@
 import { type Accessor, createContext, useContext } from 'solid-js';
+import type { InvoiceFilter } from '../core/invoices';
 import type {
   AccessSource,
   CompanyPickerSource,
   CustomerPricesSource,
   CustomerSource,
   CustomersSource,
+  InvoiceSource,
+  InvoicesSource,
   ProductsSource,
+  RecurringServicesSource,
   SettingsSource,
   SitesSource,
   TaxRatesSource,
@@ -23,11 +27,19 @@ export type InvoicingContext = {
   createAccess(): AccessSource;
   createSettings(): SettingsSource;
   createTaxRates(): TaxRatesSource;
-  createProducts(): ProductsSource;
+  /**
+   * The catalogue, narrowed on the server to `search` (name or SKU) when it
+   * is not empty. Callers that only write omit it.
+   */
+  createProducts(search?: Accessor<string>): ProductsSource;
   createCustomers(): CustomersSource;
   createCustomer(companyId: Accessor<string>): CustomerSource;
   createSites(companyId: Accessor<string>): SitesSource;
   createCustomerPrices(companyId: Accessor<string>): CustomerPricesSource;
+  createRecurringServices(companyId: Accessor<string>): RecurringServicesSource;
+  /** The invoices matching `filter`; a new filter starts the list again. */
+  createInvoices(filter: Accessor<InvoiceFilter>): InvoicesSource;
+  createInvoice(invoiceId: Accessor<string>): InvoiceSource;
   /** CRM companies matching what a picker's field holds. */
   createCompanyPicker(search: Accessor<string>): CompanyPickerSource;
 };

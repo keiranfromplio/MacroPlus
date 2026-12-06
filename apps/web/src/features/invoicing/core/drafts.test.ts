@@ -163,6 +163,7 @@ describe('validateSettingsDraft', () => {
   it('needs a currency and a time zone, which a new team has not chosen', () => {
     const unset = settingsToDraft({
       ...valid,
+      enabled: false,
       currency: null,
       timeZone: null,
       dueDayOfMonth: 20,

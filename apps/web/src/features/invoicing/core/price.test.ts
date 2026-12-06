@@ -1,6 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { customerPriceRows, resolveUnitPrice } from './price';
+import {
+  customerPriceOf,
+  customerPriceRows,
+  newLinePrice,
+  resolveUnitPrice,
+  serviceUnitPrice,
+} from './price';
 import type { CustomerPrice, Product } from './types';
 
 describe('resolveUnitPrice', () => {
@@ -93,5 +99,50 @@ describe('customerPriceRows', () => {
       prices
     );
     expect(rows.map((row) => row.product.id)).toEqual(['a', 'old']);
+  });
+});
+
+describe('serviceUnitPrice and newLinePrice', () => {
+  const product = {
+    id: 'p1',
+    kind: 'service',
+    sku: '',
+    name: 'Hosting',
+    unit: 'month',
+    defaultPriceMinor: 4900,
+    costMinor: null,
+    taxRateId: null,
+    defaultInterval: 'monthly',
+    billInAdvance: false,
+    stockTracked: false,
+    serialised: false,
+    archived: false,
+  } satisfies Product;
+  const prices: CustomerPrice[] = [
+    { companyId: 'c1', productId: 'p1', priceMinor: 4500 },
+  ];
+
+  it('prefers the service price, then the customer price, then the default', () => {
+    expect(
+      serviceUnitPrice({ priceOverrideMinor: 4000, product }, prices)
+    ).toEqual({ priceMinor: 4000, source: 'recurring-service' });
+    expect(
+      serviceUnitPrice({ priceOverrideMinor: null, product }, prices)
+    ).toEqual({ priceMinor: 4500, source: 'customer' });
+    expect(serviceUnitPrice({ priceOverrideMinor: null, product }, [])).toEqual(
+      { priceMinor: 4900, source: 'product-default' }
+    );
+  });
+
+  it('starts a new line at the customer price, else the default', () => {
+    expect(newLinePrice(product, prices)).toEqual({
+      priceMinor: 4500,
+      source: 'customer',
+    });
+    expect(newLinePrice(product, [])).toEqual({
+      priceMinor: 4900,
+      source: 'product-default',
+    });
+    expect(customerPriceOf(prices, 'other')).toBeNull();
   });
 });

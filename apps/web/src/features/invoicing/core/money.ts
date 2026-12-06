@@ -158,3 +158,55 @@ export function formatTaxRate(rateBps: number, locale?: string): string {
     maximumFractionDigits: 2,
   }).format(rateBps / MAX_TAX_RATE_BPS);
 }
+
+/**
+ * `minor` times `numerator` over `denominator`, rounded to a whole minor unit
+ * with halves away from zero, in exact integer arithmetic. The one rounding
+ * rule for line totals (quantity in thousandths over 1000) and tax (basis
+ * points over 10000); a float product would drift on large amounts.
+ */
+export function scaleMinor(
+  minor: number,
+  numerator: number,
+  denominator: number
+): number {
+  const product = BigInt(minor) * BigInt(numerator);
+  const divisor = BigInt(denominator);
+  const negative = product < 0n;
+  const magnitude = negative ? -product : product;
+  const rounded = (magnitude * 2n + divisor) / (divisor * 2n);
+  return Number(negative ? -rounded : rounded);
+}
+
+/** Quantities are counted in thousandths, matching the service's three decimals. */
+export const QUANTITY_DIGITS = 3;
+const QUANTITY_SCALE = 10 ** QUANTITY_DIGITS;
+
+/** Quantity text such as "1.5" to thousandths: 1500. */
+export function parseQuantityInput(
+  text: string,
+  locale?: string
+): Result<number, DecimalParseError> {
+  return parseScaledDecimal(text, QUANTITY_DIGITS, locale);
+}
+
+/** A quantity as editable text, without grouping: 1500 is "1.5". */
+export function formatQuantityInput(
+  quantityMilli: number,
+  locale?: string
+): string {
+  return new Intl.NumberFormat(locale, {
+    maximumFractionDigits: QUANTITY_DIGITS,
+    useGrouping: false,
+  }).format(quantityMilli / QUANTITY_SCALE);
+}
+
+/** A quantity for display: 1500 is "1.5", 1000 is "1". */
+export function formatQuantity(quantityMilli: number, locale?: string): string {
+  return new Intl.NumberFormat(locale, {
+    maximumFractionDigits: QUANTITY_DIGITS,
+  }).format(quantityMilli / QUANTITY_SCALE);
+}
+
+/** The thousandths in one whole unit. */
+export const ONE_UNIT_MILLI = QUANTITY_SCALE;

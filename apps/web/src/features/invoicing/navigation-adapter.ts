@@ -1,6 +1,7 @@
 import { useNavigate, useParams } from '@app/lib/split-router';
 import {
   billingCustomerRoute,
+  billingInvoiceRoute,
   billingRoute,
   billingTabRoute,
 } from '@app/routes/routes';
@@ -16,6 +17,7 @@ import {
 type BillingParams = {
   tab?: string;
   customerId?: string;
+  invoiceId?: string;
   section?: string;
 };
 
@@ -26,6 +28,7 @@ export function createBillingNavigation(): BillingNavigation {
 
   const tab = () => {
     if (params.customerId) return 'customers';
+    if (params.invoiceId) return 'invoices';
     return params.tab && isInvoicingTab(params.tab)
       ? params.tab
       : DEFAULT_INVOICING_TAB;
@@ -64,6 +67,9 @@ export function createBillingNavigation(): BillingNavigation {
     get section() {
       return section();
     },
+    get invoiceId() {
+      return params.invoiceId;
+    },
     openTab: (next) =>
       fireAndForget(
         next === DEFAULT_INVOICING_TAB
@@ -80,6 +86,16 @@ export function createBillingNavigation(): BillingNavigation {
       const customerId = params.customerId;
       if (customerId) openCustomerSection(customerId, next, true);
     },
+    openInvoice: (invoiceId) =>
+      fireAndForget(
+        navigate({ route: billingInvoiceRoute, params: { invoiceId } }),
+        'invoicing.navigate'
+      ),
+    closeInvoice: () =>
+      fireAndForget(
+        navigate({ route: billingTabRoute, params: { tab: 'invoices' } }),
+        'invoicing.navigate'
+      ),
     closeCustomer: () =>
       fireAndForget(
         navigate({ route: billingRoute }, { replace: false }),

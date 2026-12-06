@@ -182,7 +182,7 @@ export function validateTaxRateDraft(
 
 export type SettingsDraft = Omit<
   InvoicingSettings,
-  'currency' | 'timeZone' | 'dueDayOfMonth'
+  'enabled' | 'currency' | 'timeZone' | 'dueDayOfMonth'
 > & {
   currency: string;
   timeZone: string;
@@ -197,8 +197,9 @@ export type SettingsField =
   | 'replyToEmail';
 
 export function settingsToDraft(settings: InvoicingSettings): SettingsDraft {
+  const { enabled: _enabled, ...rest } = settings;
   return {
-    ...settings,
+    ...rest,
     currency: settings.currency ?? '',
     timeZone: settings.timeZone ?? '',
     dueDayOfMonth: String(settings.dueDayOfMonth),

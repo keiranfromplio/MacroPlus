@@ -2,10 +2,11 @@ import { fireAndForget } from '@core/util/fireAndForget';
 import { err, ok, type Result } from 'neverthrow';
 import { type Accessor, createMemo } from 'solid-js';
 import { useInvoicingContext } from '../context/invoicing-context';
-import type { InvoicingFailure } from '../context/sources';
+import type { InvoicingFailure, InvoicingMore } from '../context/sources';
 import { parseMoneyInput } from '../core/money';
 import { type CustomerPriceRow, customerPriceRows } from '../core/price';
 import { decimalFieldError, type FieldError } from '../core/validation';
+import { createProductSearch } from './product-search';
 
 export type PricesView =
   | { t: 'loading' }
@@ -19,6 +20,10 @@ export type PriceSaveError =
 
 export type PricesPage = {
   view: Accessor<PricesView>;
+  search: Accessor<string>;
+  setSearch(search: string): void;
+  /** The next page of products, under the current search. */
+  more: InvoicingMore;
   /** Saves what was typed as the customer's price; an empty entry clears it. */
   savePrice(
     productId: string,
@@ -29,10 +34,15 @@ export type PricesPage = {
   refetch(): void;
 };
 
-/** A customer's Prices tab: every product with the default beside the price. */
+/**
+ * A customer's Prices tab: the catalogue with the default beside the price.
+ * The search runs on the server over every product, so a price can be set on
+ * one that is not in the pages loaded so far.
+ */
 export function createPricesPage(companyId: Accessor<string>): PricesPage {
   const context = useInvoicingContext();
-  const products = context.createProducts();
+  const search = createProductSearch();
+  const products = context.createProducts(search.term);
   const prices = context.createCustomerPrices(companyId);
   const settings = context.createSettings();
 
@@ -62,6 +72,9 @@ export function createPricesPage(companyId: Accessor<string>): PricesPage {
 
   return {
     view,
+    search: search.text,
+    setSearch: search.setText,
+    more: products.products.more,
     savePrice: async (productId, text, locale) => {
       const current = view();
       if (current.t !== 'ready') return err({ t: 'field', error: 'required' });

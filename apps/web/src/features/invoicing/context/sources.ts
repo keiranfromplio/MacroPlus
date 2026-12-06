@@ -1,5 +1,18 @@
 import type { Result } from 'neverthrow';
 import type { Accessor } from 'solid-js';
+import type { IsoDate } from '../core/dates';
+import type {
+  Invoice,
+  InvoiceEvent,
+  InvoiceHeaderInput,
+  InvoiceLineInput,
+  InvoiceSummary,
+  NewInvoiceInput,
+} from '../core/invoices';
+import type {
+  RecurringService,
+  RecurringServiceInput,
+} from '../core/recurring';
 import type {
   CompanyRef,
   Customer,
@@ -63,6 +76,8 @@ export type AccessSource = InvoicingRead<InvoicingAccess>;
 export type SettingsSource = {
   settings: InvoicingRead<InvoicingSettings>;
   save: InvoicingWrite<SettingsInput, InvoicingSettings>;
+  /** Turns Billing on or off; the reply is the saved settings. */
+  setEnabled: InvoicingWrite<boolean, InvoicingSettings>;
 };
 
 export type TaxRatesSource = {
@@ -73,7 +88,10 @@ export type TaxRatesSource = {
 };
 
 export type ProductsSource = {
-  /** Archived products included; the list filters. */
+  /**
+   * The catalogue, or the part of it matching the search the source was made
+   * with, a page at a time. Archived products included; the list filters.
+   */
   products: InvoicingList<Product>;
   create: InvoicingWrite<ProductInput, Product>;
   update: InvoicingWrite<{ id: string; input: ProductInput }, Product>;
@@ -112,4 +130,53 @@ export type CompanyPickerSource = {
   companies: Accessor<CompanyRef[]>;
   isLoading: Accessor<boolean>;
   isError: Accessor<boolean>;
+};
+
+export type RecurringServicesSource = {
+  /** Ended services included, by start date. */
+  services: InvoicingRead<RecurringService[]>;
+  create: InvoicingWrite<RecurringServiceInput, RecurringService>;
+  update: InvoicingWrite<
+    { id: string; input: RecurringServiceInput },
+    RecurringService
+  >;
+  /** Sets the last day the service runs. */
+  end: InvoicingWrite<{ id: string; endDate: IsoDate }, RecurringService>;
+};
+
+export type InvoicesSource = {
+  /** The invoices matching the filter the source was made with, a page at a time. */
+  invoices: InvoicingList<InvoiceSummary>;
+  /** A new draft; the reply is the invoice to open. */
+  create: InvoicingWrite<NewInvoiceInput, Invoice>;
+};
+
+/**
+ * One invoice and its edits. Every edit names the `version` it was made
+ * against and resolves with the invoice as it is now; a stale version fails
+ * with `conflict` and changes nothing.
+ */
+export type InvoiceSource = {
+  invoice: InvoicingRead<Invoice>;
+  events: InvoicingRead<InvoiceEvent[]>;
+  updateHeader: InvoicingWrite<
+    { version: number; input: InvoiceHeaderInput },
+    Invoice
+  >;
+  addLine: InvoicingWrite<
+    { version: number; input: InvoiceLineInput; index?: number },
+    Invoice
+  >;
+  updateLine: InvoicingWrite<
+    { version: number; lineId: string; input: InvoiceLineInput },
+    Invoice
+  >;
+  removeLine: InvoicingWrite<{ version: number; lineId: string }, Invoice>;
+  moveLine: InvoicingWrite<
+    { version: number; lineId: string; toIndex: number },
+    Invoice
+  >;
+  resetLine: InvoicingWrite<{ version: number; lineId: string }, Invoice>;
+  /** Deletes the draft. */
+  remove: InvoicingWrite<{ version: number }, void>;
 };

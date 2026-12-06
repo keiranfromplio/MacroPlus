@@ -128,12 +128,15 @@ function teamInvoicing<T>(invoicing: T | null | undefined): T {
 }
 
 const blankToNull = (value: string) => (value.trim() === '' ? null : value);
+const blankToUndefined = (value: string | undefined) =>
+  value === undefined || value.trim() === '' ? undefined : value.trim();
 const emptyToNull = (values: string[]) => (values.length ? values : null);
 
 function toSettings(
   fields: InvoicingSettingsFieldsFragment
 ): InvoicingSettings {
   return {
+    enabled: fields.enabled,
     currency: fields.currency ?? null,
     timeZone: fields.timeZone ?? null,
     defaultTaxRateId: fields.defaultTaxRateId ?? null,
@@ -383,6 +386,16 @@ export function createGraphqlInvoicingApi(client: () => Client): InvoicingApi {
         return toSettings(data.updateInvoicingSettings);
       }),
 
+    // Only `enabled` is sent: the service leaves every field a change omits.
+    // It refuses turning on without a currency and a time zone (`INVALID`).
+    setInvoicingEnabled: (enabled) =>
+      call(async () => {
+        const data = await mutation(UpdateInvoicingSettingsDocument, {
+          input: { enabled },
+        });
+        return toSettings(data.updateInvoicingSettings);
+      }),
+
     listTaxRates: (options) =>
       call(async () => {
         const data = await query(
@@ -416,7 +429,11 @@ export function createGraphqlInvoicingApi(client: () => Client): InvoicingApi {
       call(async (): Promise<InvoicingPage<Product>> => {
         const data = await query(
           InvoicingProductsDocument,
-          { after: options?.after, limit: PAGE_SIZE },
+          {
+            search: blankToUndefined(options?.search),
+            after: options?.after,
+            limit: PAGE_SIZE,
+          },
           options?.signal
         );
         const page = teamInvoicing(data.user.invoicing).products;

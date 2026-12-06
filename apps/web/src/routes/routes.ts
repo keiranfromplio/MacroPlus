@@ -640,7 +640,9 @@ export const billingRoute = defineRoute({
 export const billingTabRoute = defineRoute({
   id: 'billing-tab',
   path: ':tab',
-  params: z.object({ tab: z.enum(['customers', 'products', 'settings']) }),
+  params: z.object({
+    tab: z.enum(['customers', 'invoices', 'products', 'settings']),
+  }),
 });
 
 export const billingCustomerRoute = defineRoute({
@@ -648,8 +650,16 @@ export const billingCustomerRoute = defineRoute({
   path: 'customers/:customerId/:section?',
   params: z.object({
     customerId: z.string().uuid(),
-    section: z.enum(['overview', 'sites', 'prices']).optional(),
+    section: z
+      .enum(['overview', 'sites', 'recurring', 'invoices', 'prices'])
+      .optional(),
   }),
+});
+
+export const billingInvoiceRoute = defineRoute({
+  id: 'billing-invoice',
+  path: 'invoices/:invoiceId',
+  params: z.object({ invoiceId: z.string().uuid() }),
 });
 
 export const activityRoute = defineRoute({

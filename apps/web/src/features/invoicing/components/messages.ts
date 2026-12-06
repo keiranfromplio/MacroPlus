@@ -14,6 +14,9 @@ export function fieldErrorMessage(error: FieldError): string {
     .with('invalid-day', () => t('invoicing.errorInvalidDay'))
     .with('invalid-currency', () => t('invoicing.errorInvalidCurrency'))
     .with('invalid-time-zone', () => t('invoicing.errorInvalidTimeZone'))
+    .with('invalid-date', () => t('invoicing.errorInvalidDate'))
+    .with('end-before-start', () => t('invoicing.errorEndBeforeStart'))
+    .with('not-positive', () => t('invoicing.errorNotPositive'))
     .exhaustive();
 }
 
@@ -41,4 +44,15 @@ export function failureText(
   failure: { kind: InvoicingFailureKind } | undefined
 ): string | undefined {
   return failure ? failureMessage(failure.kind) : undefined;
+}
+
+/**
+ * Why turning Billing on or off was refused. The service accepts turning on
+ * only with a currency and a time zone saved, and answers `invalid` for
+ * nothing else here, so that is the reason it names.
+ */
+export function enableFailureMessage(kind: InvoicingFailureKind): string {
+  return kind === 'invalid'
+    ? t('invoicing.enableNeedsSetup')
+    : failureMessage(kind);
 }

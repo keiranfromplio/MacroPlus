@@ -9,9 +9,10 @@ import {
   productToDraft,
   validateProductDraft,
 } from '../core/drafts';
-import { filterProducts } from '../core/search';
+import { filterArchivedProducts } from '../core/search';
 import type { Product } from '../core/types';
 import { createDraftForm, type DraftForm } from './draft-form';
+import { createProductSearch } from './product-search';
 import { type ReadView, readView } from './read-state';
 
 export type ProductEditing =
@@ -37,18 +38,22 @@ export type ProductsPage = {
     product: Product,
     archived: boolean
   ): Promise<InvoicingFailure | undefined>;
-  /** The next page of the list; search and filters cover loaded pages. */
+  /** The next page of the list, under the current search. */
   more: InvoicingMore;
   refetch(): void;
 };
 
-/** The Products tab: the list with its filters, and which product is open. */
+/**
+ * The Products tab: the list with its filters, and which product is open. The
+ * search runs on the server over the whole catalogue; only the archived
+ * switch filters what has loaded.
+ */
 export function createProductsPage(): ProductsPage {
   const context = useInvoicingContext();
-  const products = context.createProducts();
+  const search = createProductSearch();
+  const products = context.createProducts(search.term);
   const settings = context.createSettings();
   const taxRates = context.createTaxRates();
-  const [search, setSearch] = createSignal('');
   const [showArchived, setShowArchived] = createSignal(false);
   const [editing, setEditing] = createSignal<ProductEditing>({ t: 'closed' });
 
@@ -58,14 +63,14 @@ export function createProductsPage(): ProductsPage {
     if (view.t !== 'ready') return view;
     return {
       t: 'ready',
-      data: filterProducts(view.data, search(), showArchived()),
+      data: filterArchivedProducts(view.data, showArchived()),
     };
   });
 
   return {
     list,
-    search,
-    setSearch,
+    search: search.text,
+    setSearch: search.setText,
     showArchived,
     setShowArchived,
     currency: () => settings.settings.data()?.currency,

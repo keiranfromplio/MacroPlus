@@ -31,6 +31,11 @@ export type TaxRateInput = Omit<TaxRate, 'id'>;
 
 /** The team's invoicing settings: one currency, time zone and default tax rate. */
 export type InvoicingSettings = {
+  /**
+   * Whether the team has turned Billing on. Turning it on needs a currency
+   * and a time zone; the service refuses otherwise.
+   */
+  enabled: boolean;
   /** Three-letter ISO 4217 code; null until an admin chooses one. */
   currency: string | null;
   /** IANA time zone invoice dates follow; null until an admin chooses one. */
@@ -51,8 +56,14 @@ export type InvoicingSettings = {
   paymentDetails: string;
 };
 
-/** What a settings save sends: a saved team has a currency and a time zone. */
-export type SettingsInput = Omit<InvoicingSettings, 'currency' | 'timeZone'> & {
+/**
+ * What a settings save sends: a saved team has a currency and a time zone.
+ * Turning Billing on or off is its own write, so a save leaves it as it is.
+ */
+export type SettingsInput = Omit<
+  InvoicingSettings,
+  'currency' | 'timeZone' | 'enabled'
+> & {
   currency: string;
   timeZone: string;
 };

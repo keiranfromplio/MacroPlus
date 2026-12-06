@@ -8,8 +8,11 @@ import { createCustomersPage } from '../../primitives/customers-page';
 import { createProductsPage } from '../../primitives/products-page';
 import { BillingGate } from '../shared/billing-gate';
 import { CustomersList } from '../shared/customers-list';
+import { EnabledGate } from '../shared/enabled-gate';
 import { ProductsList } from '../shared/products-list';
 import { MobileCustomerView } from './customer-view';
+import { MobileInvoiceView } from './invoice-view';
+import { MobileInvoicesView } from './invoices-view';
 import { MobileSettingsView } from './settings-view';
 
 function CustomersTab(props: { onOpen(companyId: string): void }) {
@@ -36,21 +39,46 @@ export function MobileBillingView(props: { nav: BillingNavigation }) {
           <ReadOnlyNotice />
         </div>
         <BillingGate>
-          {() => (
+          {(access) => (
             <Switch>
               <Match when={props.nav.tab === 'customers'}>
-                <Show
-                  when={props.nav.customerId}
-                  fallback={<CustomersTab onOpen={props.nav.openCustomer} />}
-                  keyed
-                >
-                  {(companyId) => (
-                    <MobileCustomerView companyId={companyId} nav={props.nav} />
-                  )}
-                </Show>
+                <EnabledGate isAdmin={access.isAdmin}>
+                  <Show
+                    when={props.nav.customerId}
+                    fallback={<CustomersTab onOpen={props.nav.openCustomer} />}
+                    keyed
+                  >
+                    {(companyId) => (
+                      <MobileCustomerView
+                        companyId={companyId}
+                        nav={props.nav}
+                      />
+                    )}
+                  </Show>
+                </EnabledGate>
+              </Match>
+              <Match when={props.nav.tab === 'invoices'}>
+                <EnabledGate isAdmin={access.isAdmin}>
+                  <Show
+                    when={props.nav.invoiceId}
+                    fallback={
+                      <MobileInvoicesView onOpen={props.nav.openInvoice} />
+                    }
+                    keyed
+                  >
+                    {(invoiceId) => (
+                      <MobileInvoiceView
+                        invoiceId={invoiceId}
+                        onClose={props.nav.closeInvoice}
+                      />
+                    )}
+                  </Show>
+                </EnabledGate>
               </Match>
               <Match when={props.nav.tab === 'products'}>
-                <ProductsTab />
+                <EnabledGate isAdmin={access.isAdmin}>
+                  <ProductsTab />
+                </EnabledGate>
               </Match>
               <Match when={props.nav.tab === 'settings'}>
                 <MobileSettingsView />

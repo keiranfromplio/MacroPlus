@@ -22,17 +22,17 @@ export function filterCustomers(
   );
 }
 
-/** Products by name, SKU or unit; archived ones only when asked for. */
-export function filterProducts(
+/**
+ * Archived products only when asked for. Text search is the server's: it
+ * covers the whole catalogue, not just the pages loaded.
+ */
+export function filterArchivedProducts(
   products: readonly Product[],
-  query: string,
   showArchived: boolean
 ): Product[] {
-  return products.filter(
-    (product) =>
-      (showArchived || !product.archived) &&
-      matchesTerms(query, [product.name, product.sku, product.unit])
-  );
+  return showArchived
+    ? [...products]
+    : products.filter((product) => !product.archived);
 }
 
 /** Companies that can still be set up: those without a billing profile. */
