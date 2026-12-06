@@ -59,8 +59,8 @@ in.
 | Postgres, Redis, Kafka, OpenSearch | Containers from `docker/docker-compose-databases.yml` | The same containers on an encrypted data volume |
 | FusionAuth | Official image, configured by a generated kickstart | The same, with a deployment kickstart |
 | S3, SQS, DynamoDB, KMS | LocalStack | The real services in the New Zealand region |
-| System email | Mailpit over unauthenticated SMTP | See [Open decisions](#open-decisions) |
-| Scheduled email jobs | Not run | Host cron (see below) |
+| System email | Mailpit over unauthenticated SMTP | Resend, the same provider the Billing emails use |
+| Scheduled jobs | Not run | Timers on the host (see below) |
 | Sync service | Local worker runtime | Cloudflare Worker with Durable Objects |
 | Config | Doppler, or stub values | A root-only environment file on the host |
 | Mail provider emulators | Google and Microsoft emulators | Real OAuth app registrations |
@@ -107,11 +107,20 @@ These are code or build changes. Each is a normal pull request.
    on it.
 5. **Scheduled jobs off Lambda.** Email refresh (hourly, also renews Microsoft
    mailbox subscriptions), scheduled send (every minute), bounce handling and
-   file cleanup are AWS Lambda binaries triggered by schedules. Give each a
-   plain entry point that can run from cron, or keep them as Lambdas in the
-   same region. The Billing daily job needs the same decision.
-6. **System email.** The only non-SES path is unauthenticated SMTP for local
-   development. See [Open decisions](#open-decisions).
+   file cleanup are AWS Lambda binaries triggered by schedules. The two email
+   ones only read Postgres and put messages on a queue; the workers already on
+   the host do the rest. Give each a plain entry point and run it from a
+   systemd timer on the host. Jobs that are only "put this message on a queue
+   every day" (CRM cleanup, the Billing daily job) are a timer that sends the
+   message. No job runner or outside scheduling service is added: the queues
+   already give retries, and a Lambda would need a network path to Postgres on
+   the host.
+6. **System email through Resend.** Login codes, invites and notifications go
+   through SES today, and the only other path is unauthenticated SMTP for
+   local development. Add a Resend sender behind the existing email ports in
+   the notification and authentication services, sharing the client the
+   invoicing module adds. SES bounce handling is then replaced by Resend's
+   webhooks.
 7. **Deployment tooling.** A compose file for the host (the local stack
    generates its own under `tooling/xtask/crates/xtask_local`), a Caddy config
    with the same path routes, a FusionAuth kickstart for the real domain, and a
@@ -135,7 +144,7 @@ storage and file storage must stay in New Zealand.
 
 - **Network.** One VPC with a public subnet. The instance has a public address
   or sits behind a Cloudflare Tunnel, so no NAT gateway is needed.
-- **Compute.** One Graviton instance with at least 16 GB of memory (32 GB is
+- **Compute.** One server. A Graviton instance with at least 16 GB of memory (32 GB is
   safer: Postgres, OpenSearch, Kafka, FusionAuth and about twelve services).
   **Unverified:** which instance families the region offers.
 - **Storage.** A separate encrypted EBS volume for all container data, so the
@@ -171,9 +180,8 @@ storage and file storage must stay in New Zealand.
   email service and expire, so the hourly refresh job must be running.
 - **Gmail.** A Pub/Sub push subscription to the email service's webhook, which
   verifies Google's signed token.
-- **Billing emails** go through the invoicing module's own provider and need
-  that provider's sending domain verified. They do not depend on the system
-  email decision.
+- **Outbound email.** System email and Billing emails both go through Resend
+  and need the sending domain verified there.
 
 ## First deploy
 
@@ -188,7 +196,7 @@ storage and file storage must stay in New Zealand.
 7. Deploy the sync Worker.
 8. Start the services and workers. Confirm each reports healthy.
 9. Build the web app for the origin and serve it from Caddy.
-10. Install the cron entries for the scheduled jobs.
+10. Install the timers for the scheduled jobs.
 11. Point DNS at the host.
 
 ## Checks after deploy
@@ -229,16 +237,13 @@ considered were the full existing stacks in the same region (about USD 800 to
 1,500, with far more porting work) and a platform host without a New Zealand
 region (which still needed AWS for queues and storage).
 
+## Decided
+
+- One server.
+- Resend for system email as well as Billing emails.
+- Scheduled jobs run from timers on the host.
+
 ## Open decisions
 
-1. **System email** (login codes, invites, notifications). Either AWS SES, if
-   it is available in the region or acceptable from Sydney, or the same
-   provider the Billing emails use, which needs a small sender adapter. One
-   provider for both is simpler to operate.
-2. **One server or two.** One is cheapest. Two (data stores on one, services
-   on the other) makes memory pressure and upgrades easier, at roughly double
-   the compute cost.
-3. **Scheduled jobs.** Host cron with new entry points, or keep the existing
-   Lambdas in the region.
-4. **Public address or tunnel.** A Cloudflare Tunnel avoids any inbound port
+1. **Public address or tunnel.** A Cloudflare Tunnel avoids any inbound port
    but puts Cloudflare in the path for provider webhooks too.
