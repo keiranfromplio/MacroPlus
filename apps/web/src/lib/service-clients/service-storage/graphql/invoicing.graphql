@@ -1,0 +1,274 @@
+# Customer invoicing (the Billing section). Every read hangs off the viewer's
+# team (`user.invoicing`, null outside a team). Records with an `id` select it
+# so the normalized cache merges them; settings, access and customer prices
+# have none and stay embedded in their parent.
+
+fragment InvoicingSettingsFields on InvoicingSettings {
+  teamId
+  enabled
+  currency
+  timeZone
+  defaultTaxRateId
+  numberPrefix
+  dueDay
+  senderName
+  senderEmail
+  replyTo
+  templateIntro
+  templateFooter
+  paymentDetails
+}
+
+fragment InvoicingTaxRateFields on InvoicingTaxRate {
+  id
+  name
+  rateBasisPoints
+}
+
+fragment InvoicingProductFields on InvoicingProduct {
+  id
+  kind
+  sku
+  name
+  unit
+  defaultPriceMinor
+  costMinor
+  taxRateId
+  defaultIntervalMonths
+  defaultBillInAdvance
+  stockTracked
+  serialised
+  archivedAt
+}
+
+fragment InvoicingCustomerFields on InvoicingCustomer {
+  id
+  companyId
+  billingEmailTo
+  billingEmailCc
+  billingAddress
+  taxNumber
+  dueDay
+  invoicePerSite
+  status
+}
+
+fragment InvoicingSiteFields on InvoicingSite {
+  id
+  customerId
+  name
+  address
+  billingEmailTo
+  billingEmailCc
+}
+
+fragment InvoicingCustomerPriceFields on InvoicingCustomerPrice {
+  customerId
+  productId
+  priceMinor
+}
+
+query InvoicingAccess {
+  user {
+    id
+    invoicing {
+      teamId
+      access {
+        available
+        hasAccess
+        isAdmin
+      }
+    }
+  }
+}
+
+query InvoicingSettings {
+  user {
+    id
+    invoicing {
+      teamId
+      settings {
+        ...InvoicingSettingsFields
+      }
+    }
+  }
+}
+
+query InvoicingTaxRates {
+  user {
+    id
+    invoicing {
+      teamId
+      taxRates {
+        ...InvoicingTaxRateFields
+      }
+    }
+  }
+}
+
+query InvoicingProducts($after: String, $limit: Int) {
+  user {
+    id
+    invoicing {
+      teamId
+      products(includeArchived: true, after: $after, limit: $limit) {
+        items {
+          ...InvoicingProductFields
+        }
+        nextCursor
+      }
+    }
+  }
+}
+
+query InvoicingCustomers($after: String, $limit: Int) {
+  user {
+    id
+    invoicing {
+      teamId
+      customers(after: $after, limit: $limit) {
+        items {
+          ...InvoicingCustomerFields
+        }
+        nextCursor
+      }
+    }
+  }
+}
+
+query InvoicingCompanyCustomer($companyId: ID!) {
+  user {
+    id
+    invoicing {
+      teamId
+      companyCustomer(companyId: $companyId) {
+        ...InvoicingCustomerFields
+      }
+    }
+  }
+}
+
+query InvoicingCompanySites($companyId: ID!) {
+  user {
+    id
+    invoicing {
+      teamId
+      companyCustomer(companyId: $companyId) {
+        id
+        sites {
+          ...InvoicingSiteFields
+        }
+      }
+    }
+  }
+}
+
+query InvoicingCompanyPrices($companyId: ID!) {
+  user {
+    id
+    invoicing {
+      teamId
+      companyCustomer(companyId: $companyId) {
+        id
+        prices {
+          ...InvoicingCustomerPriceFields
+        }
+      }
+    }
+  }
+}
+
+mutation UpdateInvoicingSettings($input: UpdateInvoicingSettingsInput!) {
+  updateInvoicingSettings(input: $input) {
+    ...InvoicingSettingsFields
+  }
+}
+
+mutation CreateInvoicingTaxRate($input: CreateInvoicingTaxRateInput!) {
+  createInvoicingTaxRate(input: $input) {
+    ...InvoicingTaxRateFields
+  }
+}
+
+mutation UpdateInvoicingTaxRate(
+  $id: ID!
+  $input: UpdateInvoicingTaxRateInput!
+) {
+  updateInvoicingTaxRate(id: $id, input: $input) {
+    ...InvoicingTaxRateFields
+  }
+}
+
+mutation DeleteInvoicingTaxRate($id: ID!) {
+  deleteInvoicingTaxRate(id: $id)
+}
+
+mutation CreateInvoicingProduct($input: CreateInvoicingProductInput!) {
+  createInvoicingProduct(input: $input) {
+    ...InvoicingProductFields
+  }
+}
+
+mutation UpdateInvoicingProduct(
+  $id: ID!
+  $input: UpdateInvoicingProductInput!
+) {
+  updateInvoicingProduct(id: $id, input: $input) {
+    ...InvoicingProductFields
+  }
+}
+
+mutation SetInvoicingProductArchived($id: ID!, $archived: Boolean!) {
+  setInvoicingProductArchived(id: $id, archived: $archived) {
+    ...InvoicingProductFields
+  }
+}
+
+mutation CreateInvoicingCustomer($input: CreateInvoicingCustomerInput!) {
+  createInvoicingCustomer(input: $input) {
+    ...InvoicingCustomerFields
+  }
+}
+
+mutation UpdateInvoicingCustomer(
+  $id: ID!
+  $input: UpdateInvoicingCustomerInput!
+) {
+  updateInvoicingCustomer(id: $id, input: $input) {
+    ...InvoicingCustomerFields
+  }
+}
+
+mutation CreateInvoicingSite($input: CreateInvoicingSiteInput!) {
+  createInvoicingSite(input: $input) {
+    ...InvoicingSiteFields
+  }
+}
+
+mutation UpdateInvoicingSite($id: ID!, $input: UpdateInvoicingSiteInput!) {
+  updateInvoicingSite(id: $id, input: $input) {
+    ...InvoicingSiteFields
+  }
+}
+
+mutation DeleteInvoicingSite($id: ID!) {
+  deleteInvoicingSite(id: $id)
+}
+
+mutation SetInvoicingCustomerPrice(
+  $customerId: ID!
+  $productId: ID!
+  $priceMinor: Int!
+) {
+  setInvoicingCustomerPrice(
+    customerId: $customerId
+    productId: $productId
+    priceMinor: $priceMinor
+  ) {
+    ...InvoicingCustomerPriceFields
+  }
+}
+
+mutation RemoveInvoicingCustomerPrice($customerId: ID!, $productId: ID!) {
+  removeInvoicingCustomerPrice(customerId: $customerId, productId: $productId)
+}

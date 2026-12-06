@@ -141,6 +141,33 @@ const policies = {
   DeletePasswordFolder:
     'custom: subtree deletions and folder list links; unfiled items read again',
   DiscardTimer: 'authoritative: the server confirms which timer it removed',
+  UpdateInvoicingSettings:
+    'authoritative: admin-only and validated by the server; the settings query takes the reply',
+  CreateInvoicingTaxRate:
+    'authoritative: server assigns the id and orders the list by name',
+  UpdateInvoicingTaxRate:
+    'authoritative: names are unique per team, checked by the server',
+  DeleteInvoicingTaxRate:
+    'authoritative: a rate in use is refused by the server',
+  CreateInvoicingProduct:
+    'authoritative: server assigns the id and checks the SKU is unique',
+  UpdateInvoicingProduct:
+    'authoritative: the server checks the SKU and tax rate',
+  SetInvoicingProductArchived:
+    'authoritative: archiving twice keeps the server time of the first',
+  CreateInvoicingCustomer:
+    'authoritative: one billing profile per company, decided by the server',
+  UpdateInvoicingCustomer:
+    'authoritative: the server normalizes and validates billing emails',
+  CreateInvoicingSite:
+    'authoritative: server assigns the id; names are unique per customer',
+  UpdateInvoicingSite:
+    'authoritative: names are unique per customer, checked by the server',
+  DeleteInvoicingSite: 'authoritative: the server confirms the site is gone',
+  SetInvoicingCustomerPrice:
+    "authoritative: the server checks the team's customer and product",
+  RemoveInvoicingCustomerPrice:
+    'authoritative: the server says whether a price was removed',
 } satisfies Record<
   string,
   | 'resolver'

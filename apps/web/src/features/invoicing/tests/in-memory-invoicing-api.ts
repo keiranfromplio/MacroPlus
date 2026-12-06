@@ -5,6 +5,8 @@ import type {
   InvoicingApi,
   InvoicingCall,
   InvoicingErrorCode,
+  InvoicingPage,
+  InvoicingPageOptions,
 } from '../context/invoicing-api';
 import type {
   Customer,
@@ -27,6 +29,8 @@ import type {
  */
 
 export type InMemorySeed = {
+  /** Items per list page, as the service's keyset pages; 50 by default. */
+  pageSize?: number;
   access?: InvoicingAccess;
   settings?: Partial<InvoicingSettings>;
   taxRates?: TaxRate[];
@@ -50,6 +54,20 @@ const DEFAULT_SETTINGS: InvoicingSettings = {
   paymentDetails: '',
 };
 
+/** A page of `items` after the cursor `options.after`, the index it starts at. */
+function pageOf<T>(
+  items: T[],
+  options: InvoicingPageOptions | undefined,
+  size: number
+): InvoicingPage<T> {
+  const start = Number(options?.after ?? 0);
+  const end = start + size;
+  return {
+    items: items.slice(start, end),
+    nextCursor: end < items.length ? String(end) : null,
+  };
+}
+
 function failure(code: InvoicingErrorCode): ResultError<InvoicingErrorCode>[] {
   return [{ code, message: code }];
 }
@@ -62,6 +80,7 @@ export function createInMemoryInvoicingApi(seed: InMemorySeed = {}) {
   let customers = [...(seed.customers ?? [])];
   let sites = [...(seed.sites ?? [])];
   let prices = [...(seed.prices ?? [])];
+  const pageSize = seed.pageSize ?? 50;
   let nextId = 1;
   const newId = (prefix: string) => `${prefix}-${nextId++}`;
 
@@ -109,7 +128,8 @@ export function createInMemoryInvoicingApi(seed: InMemorySeed = {}) {
         return done(undefined);
       }),
 
-    listProducts: () => guarded(() => done([...products])),
+    listProducts: (options) =>
+      guarded(() => done(pageOf(products, options, pageSize))),
     createProduct: (input) =>
       guarded(() => {
         if (input.sku !== '' && products.some((p) => p.sku === input.sku)) {
@@ -144,7 +164,8 @@ export function createInMemoryInvoicingApi(seed: InMemorySeed = {}) {
         return done(product);
       }),
 
-    listCustomers: () => guarded(() => done([...customers])),
+    listCustomers: (options) =>
+      guarded(() => done(pageOf(customers, options, pageSize))),
     getCustomer: (companyId) =>
       guarded(() =>
         done(customers.find((c) => c.companyId === companyId) ?? null)

@@ -10,9 +10,13 @@ prices are tax-exclusive.
 
 ## Gotchas
 
-- `invoicing-adapter.ts` is the single production seam. Its `InvoicingApi`
-  methods are the only unimplemented part: each is marked `WIRE GRAPHQL` and
-  fails with `UNAVAILABLE` until wired. Do not add a fallback.
+- `invoicing-adapter.ts` is the single production seam; it builds
+  `queries/graphql-api.ts`, the one place the feature's types meet the
+  GraphQL schema (company-keyed customers, CRM company names, keyset pages).
+  Do not add a fallback.
+- Lists live in TanStack queries. A write patches them from its reply and
+  reads a list again only for a create, whose place only the server knows
+  (FE-58).
 - `tests/in-memory-invoicing-api.ts` is for unit tests and a browser fixture
   only; `architecture.test.ts` keeps it out of production imports.
 - Touch devices get the read-only `views/mobile` views; the single

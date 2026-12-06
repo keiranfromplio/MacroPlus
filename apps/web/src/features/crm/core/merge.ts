@@ -79,6 +79,8 @@ export type MergeOtherCompanyPerson = {
 export type MergeBlock =
   | { kind: 'same_address_people'; people: MergeSameAddressPerson[] }
   | { kind: 'different_companies'; people: MergeOtherCompanyPerson[] }
+  /** More than one company has a billing profile; a company keeps one. */
+  | { kind: 'billing_profiles'; companyIds: string[] }
   | { kind: 'unknown' };
 
 /** A team-visible value that differs: the survivor's wins. */

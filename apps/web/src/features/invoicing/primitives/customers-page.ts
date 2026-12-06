@@ -1,7 +1,7 @@
 import { fireAndForget } from '@core/util/fireAndForget';
 import { type Accessor, createMemo, createSignal } from 'solid-js';
 import { useInvoicingContext } from '../context/invoicing-context';
-import type { InvoicingFailure } from '../context/sources';
+import type { InvoicingFailure, InvoicingMore } from '../context/sources';
 import { newCustomerInput } from '../core/drafts';
 import { companiesWithoutBilling, filterCustomers } from '../core/search';
 import type { CompanyRef, Customer } from '../core/types';
@@ -25,6 +25,8 @@ export type CustomersPage = {
     /** Sets up billing for the company; true once it has a profile. */
     setUp(companyId: string): Promise<boolean>;
   };
+  /** The next page of the list; search and filters cover loaded pages. */
+  more: InvoicingMore;
   refetch(): void;
 };
 
@@ -86,6 +88,7 @@ export function createCustomersPage(): CustomersPage {
         return true;
       },
     },
+    more: customers.customers.more,
     refetch: () => {
       fireAndForget(customers.customers.refetch(), 'invoicing.refetch');
     },

@@ -38,6 +38,15 @@ export type InvoicingCall<T> = Promise<
 
 export type InvoicingReadOptions = { signal?: AbortSignal };
 
+/** A list read one keyset page at a time. */
+export type InvoicingPageOptions = InvoicingReadOptions & {
+  /** The `nextCursor` of the page before; absent for the first page. */
+  after?: string;
+};
+
+/** One page of a list; `nextCursor` is null on the last. */
+export type InvoicingPage<T> = { items: T[]; nextCursor: string | null };
+
 /** What the signed-in member may do in the team's Billing section. */
 export type InvoicingAccess = {
   /** Billing access: team admins always, other members by the per-member switch. */
@@ -61,15 +70,19 @@ export type InvoicingApi = {
   /** Admin only. `CONFLICT` while a product or the settings use the rate. */
   deleteTaxRate(id: string): InvoicingCall<void>;
 
-  /** Every product, archived ones included. */
-  listProducts(options?: InvoicingReadOptions): InvoicingCall<Product[]>;
+  /** A page of products by name, archived ones included. */
+  listProducts(
+    options?: InvoicingPageOptions
+  ): InvoicingCall<InvoicingPage<Product>>;
   /** `CONFLICT` when the SKU is taken. */
   createProduct(input: ProductInput): InvoicingCall<Product>;
   updateProduct(id: string, input: ProductInput): InvoicingCall<Product>;
   setProductArchived(id: string, archived: boolean): InvoicingCall<Product>;
 
-  /** Companies with a billing profile, with their CRM names. */
-  listCustomers(options?: InvoicingReadOptions): InvoicingCall<Customer[]>;
+  /** A page of companies with a billing profile, newest first, with their CRM names. */
+  listCustomers(
+    options?: InvoicingPageOptions
+  ): InvoicingCall<InvoicingPage<Customer>>;
   /** Null when the company has no billing profile. */
   getCustomer(
     companyId: string,

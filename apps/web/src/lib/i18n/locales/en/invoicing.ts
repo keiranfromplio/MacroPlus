@@ -11,6 +11,7 @@ export default {
   loading: 'Loading billing…',
   loadFailed: 'Billing could not be loaded.',
   retry: 'Try again',
+  loadMore: 'Load more',
   cancel: 'Cancel',
   save: 'Save',
   saving: 'Saving…',

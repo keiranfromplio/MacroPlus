@@ -2265,6 +2265,8 @@ export * from './meetingsResponse';
 export * from './meetingToken';
 export * from './mergeBlock';
 export * from './mergeBlockOneOf';
+export * from './mergeBlockOneOfFive';
+export * from './mergeBlockOneOfFiveKind';
 export * from './mergeBlockOneOfKind';
 export * from './mergeBlockOneOfThree';
 export * from './mergeBlockOneOfThreeKind';

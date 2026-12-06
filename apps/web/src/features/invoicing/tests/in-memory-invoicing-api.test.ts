@@ -48,4 +48,18 @@ describe('in-memory invoicing api', () => {
     });
     expect(saved._unsafeUnwrapErr()[0]?.code).toBe('FORBIDDEN');
   });
+
+  it('pages lists the way the service does', async () => {
+    const { api } = createInMemoryInvoicingApi({ pageSize: 1 });
+    await api.createProduct(productInput('A-1'));
+    await api.createProduct(productInput('A-2'));
+    const first = (await api.listProducts())._unsafeUnwrap();
+    expect(first.items.map((product) => product.sku)).toEqual(['A-1']);
+    expect(first.nextCursor).not.toBeNull();
+    const second = (
+      await api.listProducts({ after: first.nextCursor ?? undefined })
+    )._unsafeUnwrap();
+    expect(second.items.map((product) => product.sku)).toEqual(['A-2']);
+    expect(second.nextCursor).toBeNull();
+  });
 });

@@ -31,6 +31,19 @@ export type InvoicingRead<T> = {
   refetch(): Promise<unknown>;
 };
 
+/** A paged list: the pages loaded so far, and the next one on request. */
+export type InvoicingList<T> = InvoicingRead<T[]> & {
+  more: InvoicingMore;
+};
+
+/** Loading a list's next page. */
+export type InvoicingMore = {
+  /** The server has another page. */
+  hasMore: Accessor<boolean>;
+  isLoading: Accessor<boolean>;
+  load(): Promise<unknown>;
+};
+
 export type InvoicingFailureKind =
   | 'forbidden'
   | 'not-found'
@@ -61,14 +74,14 @@ export type TaxRatesSource = {
 
 export type ProductsSource = {
   /** Archived products included; the list filters. */
-  products: InvoicingRead<Product[]>;
+  products: InvoicingList<Product>;
   create: InvoicingWrite<ProductInput, Product>;
   update: InvoicingWrite<{ id: string; input: ProductInput }, Product>;
   setArchived: InvoicingWrite<{ id: string; archived: boolean }, Product>;
 };
 
 export type CustomersSource = {
-  customers: InvoicingRead<Customer[]>;
+  customers: InvoicingList<Customer>;
   /** Sets up billing for a CRM company. */
   create: InvoicingWrite<{ companyId: string; input: CustomerInput }, Customer>;
 };

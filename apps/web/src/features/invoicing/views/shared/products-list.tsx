@@ -2,7 +2,7 @@ import { formatLocale, t } from '@app/lib/i18n';
 import { usePending } from '@app/observability/flow';
 import { ToggleSwitch } from '@ui';
 import { For, type JSX, Match, Switch } from 'solid-js';
-import { BillingEmpty } from '../../components/list-state';
+import { BillingEmpty, LoadMore } from '../../components/list-state';
 import { ProductRow } from '../../components/rows';
 import { SearchField } from '../../components/search-field';
 import type { Product } from '../../core/types';
@@ -80,6 +80,7 @@ export function ProductsList(props: {
                     />
                   )}
                 </For>
+                <LoadMore more={props.page.more} />
               </div>
             </Match>
           </Switch>

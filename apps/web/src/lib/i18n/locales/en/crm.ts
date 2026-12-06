@@ -622,6 +622,9 @@ export default {
   mergeDifferentCompaniesBody:
     'Someone under another company with a work address, or no address, can’t change company in a merge. Merge their companies first, or keep someone filed under theirs.',
   mergeDifferentCompaniesPerson: '{{name}} in {{company}}',
+  mergeBillingProfilesTitle: 'More than one of these companies is billed',
+  mergeBillingProfilesBody:
+    'A company keeps one billing profile. Remove the billing profile from all but one of these companies in Billing, then merge them.',
   mergePeopleBlockedTitle: 'These people can’t be merged yet',
   mergePeopleRefusePermission: 'Only team admins and owners can merge people.',
   mergePeopleRefuseUnavailable:

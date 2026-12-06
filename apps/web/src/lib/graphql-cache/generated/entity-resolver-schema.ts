@@ -13,6 +13,18 @@ export const entityResolverSchema = {
       targets: ['PasswordItem'],
       argumentPaths: [['itemId'], ['vaultId']],
     },
+    createInvoicingCustomer: {
+      targets: ['InvoicingCustomer'],
+      argumentPaths: [['input', 'companyId']],
+    },
+    createInvoicingProduct: {
+      targets: ['InvoicingProduct'],
+      argumentPaths: [['input', 'taxRateId']],
+    },
+    createInvoicingSite: {
+      targets: ['InvoicingSite'],
+      argumentPaths: [['input', 'customerId']],
+    },
     createPasswordFolder: {
       targets: ['PasswordFolder'],
       argumentPaths: [['id'], ['parentId'], ['vaultId']],
@@ -80,6 +92,10 @@ export const entityResolverSchema = {
         ['input', 'value', 'selectOption'],
       ],
     },
+    setInvoicingProductArchived: {
+      targets: ['InvoicingProduct'],
+      argumentPaths: [['id']],
+    },
     setPasswordItemFavorite: {
       targets: ['PasswordItem'],
       argumentPaths: [['itemId'], ['vaultId']],
@@ -98,6 +114,22 @@ export const entityResolverSchema = {
     updateInitiative: {
       targets: ['GraphqlSoupInitiative'],
       argumentPaths: [['initiativeId']],
+    },
+    updateInvoicingCustomer: {
+      targets: ['InvoicingCustomer'],
+      argumentPaths: [['id']],
+    },
+    updateInvoicingProduct: {
+      targets: ['InvoicingProduct'],
+      argumentPaths: [['id'], ['input', 'taxRateId']],
+    },
+    updateInvoicingSite: {
+      targets: ['InvoicingSite'],
+      argumentPaths: [['id']],
+    },
+    updateInvoicingTaxRate: {
+      targets: ['InvoicingTaxRate'],
+      argumentPaths: [['id']],
     },
     updatePropertyOption: {
       targets: ['GraphqlPropertyOption'],
@@ -172,6 +204,20 @@ export const entityResolverSchema = {
       argumentPaths: [['initiativeId']],
     },
   },
+  Invoicing: {
+    companyCustomer: {
+      targets: ['InvoicingCustomer'],
+      argumentPaths: [['companyId']],
+    },
+    customer: {
+      targets: ['InvoicingCustomer'],
+      argumentPaths: [['id']],
+    },
+    product: {
+      targets: ['InvoicingProduct'],
+      argumentPaths: [['id']],
+    },
+  },
   PasswordVault: {
     item: {
       targets: ['PasswordItem'],
@@ -206,6 +252,10 @@ export type GeneratedEntityResolverTarget =
   | 'GraphqlSoupProject'
   | 'GraphqlSoupReminder'
   | 'GraphqlSoupTeam'
+  | 'InvoicingCustomer'
+  | 'InvoicingProduct'
+  | 'InvoicingSite'
+  | 'InvoicingTaxRate'
   | 'PasswordFolder'
   | 'PasswordItem'
   | 'PasswordVault'
@@ -214,11 +264,14 @@ export type GeneratedEntityResolverTarget =
 export type GeneratedEntityResolverArgumentPath =
   | readonly ['agentAccountId']
   | readonly ['agentId']
+  | readonly ['companyId']
   | readonly ['folderId']
   | readonly ['id']
   | readonly ['initiativeId']
   | readonly ['input', 'calendarId']
   | readonly ['input', 'channelId']
+  | readonly ['input', 'companyId']
+  | readonly ['input', 'customerId']
   | readonly ['input', 'entityId']
   | readonly ['input', 'id']
   | readonly ['input', 'labelId']
@@ -227,6 +280,7 @@ export type GeneratedEntityResolverArgumentPath =
   | readonly ['input', 'propertyDefinitionId']
   | readonly ['input', 'sharedTeamId']
   | readonly ['input', 'sharing', 'teamId']
+  | readonly ['input', 'taxRateId']
   | readonly ['input', 'threadId']
   | readonly ['input', 'value', 'entityReference', 'specificMessageId']
   | readonly ['input', 'value', 'selectOption']

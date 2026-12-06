@@ -1,7 +1,9 @@
 import { throwOnErr } from '@core/util/result';
 import {
+  infiniteQueryOptions,
   type QueryClient,
   queryOptions,
+  useInfiniteQuery,
   useQuery,
 } from '@tanstack/solid-query';
 import type { Accessor } from 'solid-js';
@@ -12,14 +14,25 @@ import type {
   CustomersSource,
   SitesSource,
 } from '../context/sources';
+import type { Customer, CustomerPrice, CustomerSite } from '../core/types';
 import { invoicingKeys } from './keys';
-import { createWrite, readOf } from './source-helpers';
+import {
+  createWrite,
+  listOf,
+  nextCursorOf,
+  readOf,
+  removeFrom,
+  replaceIn,
+  replaceInPages,
+} from './source-helpers';
 
 function customersQueryOptions(api: InvoicingApi, teamId: string | undefined) {
-  return queryOptions({
+  return infiniteQueryOptions({
     queryKey: invoicingKeys.customers(teamId).queryKey,
-    queryFn: async ({ signal }) =>
-      await throwOnErr(() => api.listCustomers({ signal })),
+    queryFn: async ({ signal, pageParam }) =>
+      await throwOnErr(() => api.listCustomers({ signal, after: pageParam })),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: nextCursorOf<Customer>,
     enabled: teamId !== undefined,
   });
 }
@@ -69,9 +82,11 @@ export function createCustomersSource(
   api: InvoicingApi,
   teamId: Accessor<string | undefined>
 ): CustomersSource {
-  const query = useQuery(() => customersQueryOptions(api, teamId()));
+  const query = useInfiniteQuery(() => customersQueryOptions(api, teamId()));
   return {
-    customers: readOf(query),
+    customers: listOf(query),
+    // A new profile joins the newest-first list at a page only the server
+    // knows, so the list reads again; the company page takes the reply.
     create: createWrite(
       teamId,
       (_team, { companyId, input }) => api.createCustomer(companyId, input),
@@ -105,14 +120,17 @@ export function createCustomerSource(
     save: createWrite(
       scope,
       ({ companyId: company }, input) => api.updateCustomer(company, input),
-      async (client, { team, companyId: company }, customer) => {
+      (client, { team, companyId: company }, customer) => {
         client.setQueryData(
           invoicingKeys.customer(team, company).queryKey,
           customer
         );
-        await client.invalidateQueries({
-          queryKey: invoicingKeys.customers(team).queryKey,
-        });
+        replaceInPages(
+          client,
+          invoicingKeys.customers(team).queryKey,
+          customer,
+          (item) => item.companyId === customer.companyId
+        );
       }
     ),
   };
@@ -128,31 +146,42 @@ export function createSitesSource(
     team: teamId(),
     companyId: companyId(),
   });
-  const refresh = async (
-    client: QueryClient,
-    { team, companyId: company }: CompanyScope
-  ) => {
-    await client.invalidateQueries({
-      queryKey: invoicingKeys.sites(team, company).queryKey,
-    });
-  };
+  const key = ({ team, companyId: company }: CompanyScope) =>
+    invoicingKeys.sites(team, company).queryKey;
+  // A new site's place in the name order is read again; a change or delete
+  // patches the list.
   return {
     sites: readOf(query),
     create: createWrite(
       scope,
       ({ companyId: company }, input) => api.createSite(company, input),
-      refresh
+      async (client: QueryClient, siteScope) => {
+        await client.invalidateQueries({ queryKey: key(siteScope) });
+      }
     ),
     update: createWrite(
       scope,
       ({ companyId: company }, { id, input }) =>
         api.updateSite(company, id, input),
-      refresh
+      (client, siteScope, site) => {
+        replaceIn(
+          client,
+          key(siteScope),
+          site,
+          (item: CustomerSite) => item.id === site.id
+        );
+      }
     ),
     remove: createWrite(
       scope,
       ({ companyId: company }, siteId) => api.deleteSite(company, siteId),
-      refresh
+      (client, siteScope, _output, siteId) => {
+        removeFrom(
+          client,
+          key(siteScope),
+          (item: CustomerSite) => item.id === siteId
+        );
+      }
     ),
   };
 }
@@ -169,27 +198,38 @@ export function createCustomerPricesSource(
     team: teamId(),
     companyId: companyId(),
   });
-  const refresh = async (
-    client: QueryClient,
-    { team, companyId: company }: CompanyScope
-  ) => {
-    await client.invalidateQueries({
-      queryKey: invoicingKeys.customerPrices(team, company).queryKey,
-    });
-  };
+  const key = ({ team, companyId: company }: CompanyScope) =>
+    invoicingKeys.customerPrices(team, company).queryKey;
+  // A customer holds one price per product, so the reply replaces that
+  // product's price, or joins the list when it had none.
   return {
     prices: readOf(query),
     set: createWrite(
       scope,
       ({ companyId: company }, { productId, priceMinor }) =>
         api.setCustomerPrice(company, productId, priceMinor),
-      refresh
+      (client, priceScope, price) => {
+        client.setQueryData<CustomerPrice[]>(key(priceScope), (prices) =>
+          prices
+            ? [
+                ...prices.filter((item) => item.productId !== price.productId),
+                price,
+              ]
+            : prices
+        );
+      }
     ),
     clear: createWrite(
       scope,
       ({ companyId: company }, productId) =>
         api.clearCustomerPrice(company, productId),
-      refresh
+      (client, priceScope, _output, productId) => {
+        removeFrom(
+          client,
+          key(priceScope),
+          (item: CustomerPrice) => item.productId === productId
+        );
+      }
     ),
   };
 }

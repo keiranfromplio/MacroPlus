@@ -11,8 +11,9 @@ import type {
   SettingsSource,
   TaxRatesSource,
 } from '../context/sources';
+import type { TaxRate } from '../core/types';
 import { invoicingKeys } from './keys';
-import { createWrite, readOf } from './source-helpers';
+import { createWrite, readOf, removeFrom, replaceIn } from './source-helpers';
 
 function accessQueryOptions(api: InvoicingApi, teamId: string | undefined) {
   return queryOptions({
@@ -70,32 +71,38 @@ export function createTaxRatesSource(
   teamId: Accessor<string | undefined>
 ): TaxRatesSource {
   const query = useQuery(() => taxRatesQueryOptions(api, teamId()));
-  // Products and the settings name a rate, so a rate change refreshes both.
-  const refresh = async (client: QueryClient, team: string | undefined) => {
-    await Promise.all([
-      client.invalidateQueries({
-        queryKey: invoicingKeys.taxRates(team).queryKey,
-      }),
-      client.invalidateQueries({
-        queryKey: invoicingKeys.settings(team).queryKey,
-      }),
-      client.invalidateQueries({
-        queryKey: invoicingKeys.products(team).queryKey,
-      }),
-    ]);
-  };
+  const key = (team: string | undefined) =>
+    invoicingKeys.taxRates(team).queryKey;
+  // Products and settings name a rate by id, and a rate in use can't be
+  // deleted, so a rate write changes only this list. A new rate's place in
+  // the server's order is read again; a change or delete patches the list.
   return {
     rates: readOf(query),
     create: createWrite(
       teamId,
       (_team, input) => api.createTaxRate(input),
-      refresh
+      async (client: QueryClient, team) => {
+        await client.invalidateQueries({ queryKey: key(team) });
+      }
     ),
     update: createWrite(
       teamId,
       (_team, { id, input }) => api.updateTaxRate(id, input),
-      refresh
+      (client, team, rate) => {
+        replaceIn(
+          client,
+          key(team),
+          rate,
+          (item: TaxRate) => item.id === rate.id
+        );
+      }
     ),
-    remove: createWrite(teamId, (_team, id) => api.deleteTaxRate(id), refresh),
+    remove: createWrite(
+      teamId,
+      (_team, id) => api.deleteTaxRate(id),
+      (client, team, _output, id) => {
+        removeFrom(client, key(team), (item: TaxRate) => item.id === id);
+      }
+    ),
   };
 }

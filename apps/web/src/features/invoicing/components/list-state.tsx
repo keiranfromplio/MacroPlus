@@ -1,7 +1,9 @@
 import { ListSkeleton } from '@app/components/view-shell/ListSkeleton';
 import { t } from '@app/lib/i18n';
-import { EmptyStatePanel } from '@ui';
-import { For, type JSX } from 'solid-js';
+import { fireAndForget } from '@core/util/fireAndForget';
+import { Button, EmptyStatePanel } from '@ui';
+import { For, type JSX, Show } from 'solid-js';
+import type { InvoicingMore } from '../context/sources';
 
 /** Placeholder rows while the first load is under way. */
 export function BillingLoading(props: { rows?: number }) {
@@ -46,6 +48,25 @@ export function BillingEmpty(props: {
       description={props.description}
       primaryAction={props.action}
     />
+  );
+}
+
+/** Loads a list's next page while the server has one. */
+export function LoadMore(props: { more: InvoicingMore }) {
+  return (
+    <Show when={props.more.hasMore()}>
+      <div class="flex justify-center p-3">
+        <Button
+          variant="secondary"
+          disabled={props.more.isLoading()}
+          onClick={() =>
+            fireAndForget(props.more.load(), 'invoicing.list.load-more')
+          }
+        >
+          {t('invoicing.loadMore')}
+        </Button>
+      </div>
+    </Show>
   );
 }
 

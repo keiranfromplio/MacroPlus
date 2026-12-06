@@ -1,7 +1,7 @@
 import { fireAndForget } from '@core/util/fireAndForget';
 import { type Accessor, createMemo, createSignal } from 'solid-js';
 import { useInvoicingContext } from '../context/invoicing-context';
-import type { InvoicingFailure } from '../context/sources';
+import type { InvoicingFailure, InvoicingMore } from '../context/sources';
 import {
   emptyProductDraft,
   type ProductDraft,
@@ -37,6 +37,8 @@ export type ProductsPage = {
     product: Product,
     archived: boolean
   ): Promise<InvoicingFailure | undefined>;
+  /** The next page of the list; search and filters cover loaded pages. */
+  more: InvoicingMore;
   refetch(): void;
 };
 
@@ -80,6 +82,7 @@ export function createProductsPage(): ProductsPage {
       });
       return result.isErr() ? result.error : undefined;
     },
+    more: products.products.more,
     refetch: () => {
       fireAndForget(products.products.refetch(), 'invoicing.refetch');
     },
